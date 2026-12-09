@@ -101,6 +101,56 @@ tr.tot td{background:#FFF7E0!important;font-weight:800}
 .calc{padding:8px 10px;background:#F1F5F9;border-radius:10px;font-weight:700}
 .back{color:var(--blue);text-decoration:none;font-weight:600}
 /* ---- thẻ xã (Sở) ---- */
+/* ---- bảng điều khiển của Sở ---- */
+.db{display:grid;gap:16px;grid-template-columns:repeat(12,1fr);margin-bottom:16px}
+.db>.card{margin:0}
+.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
+@media(max-width:980px){.c8,.c7,.c6,.c5,.c4{grid-column:span 12}}
+.hero{display:grid;grid-template-columns:220px 1fr;gap:18px;align-items:center}
+@media(max-width:640px){.hero{grid-template-columns:1fr}}
+.ring{position:relative;width:200px;height:200px;margin:auto}
+.ring .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring .ctr b{font-size:38px;font-weight:800;color:var(--navy);line-height:1}
+.ring .ctr span{font-size:13px;color:#475569;margin-top:4px}
+.mtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.mt{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;position:relative;overflow:hidden}
+.mt::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--a,#1D4ED8)}
+.mt b{display:block;font-size:26px;font-weight:800;color:#0F172A;line-height:1.15}
+.mt small{color:#64748B;font-size:12.5px}
+.mt .lb{font-size:13px;color:#334155;font-weight:600}
+.mt .mb{height:6px;background:#E2E8F0;border-radius:4px;margin-top:8px;overflow:hidden}.mt .mb i{display:block;height:100%;background:var(--a,#1D4ED8);border-radius:4px}
+.lgd{display:flex;flex-direction:column;gap:10px;font-size:14px}
+.lgd div{display:flex;align-items:center;gap:8px}.lgd i{width:12px;height:12px;border-radius:3px;flex:none}
+.lgd b{margin-left:auto;font-variant-numeric:tabular-nums}
+.lgd small{color:#64748B;width:52px;text-align:right;font-variant-numeric:tabular-nums}
+.donut-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.donut-wrap svg{flex:none}
+.donut-wrap .lgd{flex:1;min-width:200px}
+svg .seg{transition:opacity .15s;cursor:default}svg:hover .seg{opacity:.55}svg .seg:hover{opacity:1}
+.cols{display:flex;align-items:flex-end;gap:4px;height:170px;padding:6px 0 0;border-bottom:1px solid #CBD5E1;position:relative}
+.cols .cl{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.cols .cl i{display:block;width:70%;max-width:26px;background:#2563EB;border-radius:4px 4px 0 0;min-height:2px;transition:.15s}
+.cols .cl:hover i{background:#1E3A8A}
+.cols .cl em{font-style:normal;font-size:11px;color:#334155;margin-bottom:2px;font-variant-numeric:tabular-nums}
+.xlab{display:flex;gap:4px}.xlab span{flex:1;text-align:center;font-size:10.5px;color:#64748B;white-space:nowrap;overflow:visible;min-width:0}
+.hb{display:grid;grid-template-columns:minmax(90px,max-content) 1fr 56px;gap:8px 10px;align-items:center;font-size:13.5px}
+.hb .tr{height:14px;background:#EEF2F7;border-radius:4px;overflow:hidden;display:flex;gap:2px}
+.hb .tr i{display:block;height:100%;border-radius:4px}
+.hb b{text-align:right;font-variant-numeric:tabular-nums}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.chip{font:inherit;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid #CBD5E1;background:#fff;cursor:pointer;color:#334155}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tools input,.tools select{width:auto;padding:6px 10px;font-size:13.5px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
+a.tl{display:block;border-radius:10px;padding:8px 9px;text-decoration:none;min-height:62px;position:relative;transition:transform .12s, box-shadow .12s;border:1px solid rgba(15,23,42,.06)}
+a.tl:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,23,42,.18)}
+a.tl .n{font-size:12.5px;font-weight:700;line-height:1.2;display:block}
+a.tl .p{font-size:20px;font-weight:800;line-height:1.1;margin-top:4px;display:block;font-variant-numeric:tabular-nums}
+a.tl .ok{position:absolute;top:6px;right:7px;font-size:11px;font-weight:800;background:#fff;color:#15803D;border-radius:999px;padding:0 6px}
+.scale{display:flex;align-items:center;gap:6px;font-size:12px;color:#64748B;margin-top:10px;flex-wrap:wrap}
+.scale i{width:22px;height:10px;border-radius:2px;display:inline-block}
+#tip{position:fixed;z-index:99;pointer-events:none;background:#0F172A;color:#fff;font-size:12.5px;padding:6px 9px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:none;max-width:260px;line-height:1.35}
+details.more>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:4px 0}
 .xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:16px}
 a.xcard{display:block;background:#fff;border-radius:16px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line);color:#0F172A;text-decoration:none;transition:.18s}
 a.xcard:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(15,23,42,.14)}
@@ -834,32 +884,142 @@ function vXuat(xa){
 }
 
 /* ---------------- SỞ: tiến độ ---------------- */
+// tooltip dùng chung cho các biểu đồ: phần tử có data-tip
+(function(){
+  const tip = document.createElement("div"); tip.id = "tip"; document.body.appendChild(tip);
+  document.addEventListener("mousemove", e => {
+    const el = e.target.closest && e.target.closest("[data-tip]");
+    if (!el){ tip.style.display = "none"; return; }
+    tip.innerHTML = el.getAttribute("data-tip"); tip.style.display = "block";
+    const w = tip.offsetWidth, x = Math.min(e.clientX + 14, innerWidth - w - 8);
+    tip.style.left = x + "px"; tip.style.top = (e.clientY + 16) + "px";
+  });
+})();
+// vòng tròn tiến độ / bánh vòng nhiều phần
+function donutSvg(parts, size, thick){
+  const r = (size - thick) / 2, c = size / 2, C = 2 * Math.PI * r, tot = parts.reduce((a, p) => a + p.v, 0) || 1;
+  let off = 0; const gap = parts.filter(p => p.v > 0).length > 1 ? 2 : 0;
+  const segs = parts.map(p => {
+    const len = Math.max(0, p.v / tot * C - gap);
+    const el = p.v > 0 ? `<circle class="seg" cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${p.c}" stroke-width="${thick}" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" ${p.tip ? `data-tip="${esc(p.tip)}"` : ""}/>` : "";
+    off += p.v / tot * C; return el;
+  }).join("");
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#E2E8F0" stroke-width="${thick}"/>${segs}</svg>`;
+}
+const SEQ = ["#E2E8F0", "#DBEAFE", "#93C5FD", "#3B82F6", "#1D4ED8", "#1E3A8A"];
+const seqIdx = p => p <= 0 ? 0 : p < .25 ? 1 : p < .5 ? 2 : p < .75 ? 3 : p < 1 ? 4 : 5;
+const pct = (a, b) => b ? a / b : 0;
+const shortXa = t => t.replace(/^(Phường|Xã)\s+/, "");
+
 function vTienDo(){
   const xs = S.dm.xa.map(x => Object.assign({x}, xaStats(x.ma)));
   const sum = k => xs.reduce((a, s) => a + s[k], 0);
+  // trạng thái từng thôn
+  const st = {du: 0, do: 0, pl3: 0, chua: 0};
+  S.data.thon.forEach(t => { const s = thonStatus(t); if (s.pl3) st.pl3++; else if (s.n1 === 3) st.du++; else if (s.n1 > 0) st.do++; else st.chua++; });
+  const nThon = S.data.thon.length, xong = sum("xong"), xacNhan = xs.filter(s => s.tt && s.tt.hoanThanh).length;
+  const pDone = pct(xong, nThon);
+  // hoạt động nhập liệu 14 ngày
+  const days = [], today = new Date(); today.setHours(0, 0, 0, 0);
+  for (let i = 13; i >= 0; i--){ const d = new Date(today); d.setDate(d.getDate() - i); days.push({d, n: 0, xa: new Set()}); }
+  const dayKey = d => d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
+  const dIdx = Object.fromEntries(days.map((x, i) => [dayKey(x.d), i]));
+  ["thon", "truong", "pl1", "pl2", "pl3", "ttxa"].forEach(c => S.data[c].forEach(r => {
+    if (!r.capNhat || r.nguoi === "Sở Nội vụ") return; const d = new Date(r.capNhat); const i = dIdx[dayKey(d)];
+    if (i !== undefined){ days[i].n++; days[i].xa.add(r.xa); }
+  }));
+  const maxD = Math.max(1, ...days.map(x => x.n));
+  const xaHom = days[13].xa.size, nhap7 = days.slice(7).reduce((a, x) => a + x.n, 0);
+  // cơ cấu Trưởng thôn, Tổ trưởng
+  const tts = S.data.pl1.filter(r => r.cd === "TT"), nT = tts.length;
+  const age = r => r.namSinh ? R.NAM_CHOT - r.namSinh : null;
+  const co = [["Nữ", tts.filter(r => r.gioiTinh === "Nữ").length], ["Đảng viên", tts.filter(r => r.dangVien).length],
+    ["Dưới 35 tuổi", tts.filter(r => age(r) !== null && age(r) < 35).length], ["Tái cử", tts.filter(r => r.taiCu === "Tái cử").length]];
+  const AG = [["Dưới 35", 0, 34], ["35–44", 35, 44], ["45–54", 45, 54], ["55–64", 55, 64], ["Từ 65", 65, 200]];
+  const ag = AG.map(([l, a, b]) => [l, tts.filter(r => age(r) !== null && age(r) >= a && age(r) <= b).length]);
+  const maxA = Math.max(1, ...ag.map(x => x[1]));
+  // trường học theo loại
+  const LT = R.LOAI_TEN || {MN: "Mầm non", TH: "Tiểu học", THCS: "THCS", THTHCS: "TH & THCS"};
+  const tl = Object.keys(R.KK).map(L => { const a = S.data.truong.filter(r => r.loai === L); return [LT[L] || L, a.filter(daRS).length, a.length]; });
+  const trDone = sum("trDone"), trAll = sum("tr");
+
+  const STC = [["Đủ 3 chức danh", st.du, "var(--st-full)", "#16A34A"], ["Đang nhập dở", st.do, "#F59E0B", "#F59E0B"], ["Chưa bầu, lâm thời", st.pl3, "#8B5CF6", "#8B5CF6"], ["Chưa nhập", st.chua, "#CBD5E1", "#CBD5E1"]];
   $("#main").innerHTML = `
-  <div class="kpis">
-    <div class="kpi"><b>${sum("xong")}/${sum("thon")}</b>thôn, TDP đã nhập xong</div>
-    <div class="kpi"><b>${sum("coTT")}</b>thôn có Trưởng thôn/Tổ trưởng</div>
-    <div class="kpi ${sum("pl3") ? "w" : ""}"><b>${sum("pl3")}</b>thôn chưa bầu, lâm thời</div>
-    <div class="kpi"><b>${sum("trDone")}/${sum("tr")}</b>trường đã rà soát</div>
-    <div class="kpi"><b>${xs.filter(s => s.tt && s.tt.hoanThanh).length}/${xs.length}</b>xã xác nhận hoàn thành</div>
+  <div class="db">
+    <div class="card c12"><div class="hero">
+      <div class="ring">${donutSvg([{v: xong, c: "#16A34A", tip: `Đã nhập xong: <b>${fmtN(xong)}</b> thôn, TDP`}, {v: nThon - xong, c: "#E2E8F0", tip: `Chưa xong: <b>${fmtN(nThon - xong)}</b>`}], 200, 22)}
+        <div class="ctr"><b>${fmtP(pDone)}</b><span>${fmtN(xong)}/${fmtN(nThon)} thôn, TDP<br>đã nhập xong</span></div></div>
+      <div><h2 style="font-size:19px;margin:0 0 12px;color:var(--navy)">Tổng quan tiến độ 93 xã, phường</h2>
+      <div class="mtiles">
+        <div class="mt" style="--a:#16A34A"><span class="lb">Trưởng thôn, Tổ trưởng</span><b>${fmtN(sum("coTT"))}</b><small>/${fmtN(nThon)} thôn, TDP</small><div class="mb"><i style="width:${100 * pct(sum("coTT"), nThon)}%"></i></div></div>
+        <div class="mt" style="--a:#8B5CF6"><span class="lb">Chưa bầu, lâm thời</span><b>${fmtN(st.pl3)}</b><small>thôn, TDP (Phụ lục III)</small></div>
+        <div class="mt" style="--a:#2563EB"><span class="lb">Trường đã rà soát</span><b>${fmtN(trDone)}</b><small>/${fmtN(trAll)} trường · ${fmtP(pct(trDone, trAll))}</small><div class="mb"><i style="width:${100 * pct(trDone, trAll)}%"></i></div></div>
+        <div class="mt" style="--a:#C8102E"><span class="lb">Xã xác nhận hoàn thành</span><b>${xacNhan}</b><small>/${xs.length} xã, phường</small><div class="mb"><i style="width:${100 * pct(xacNhan, xs.length)}%"></i></div></div>
+        <div class="mt" style="--a:#F59E0B"><span class="lb">Hoạt động 7 ngày qua</span><b>${fmtN(nhap7)}</b><small>lượt cập nhật · hôm nay ${xaHom} xã</small></div>
+      </div></div></div></div>
+
+    <div class="card c5"><h2>Tình trạng ${fmtN(nThon)} thôn, TDP</h2>
+      <div class="donut-wrap">${donutSvg(STC.map(([l, v, c, h]) => ({v, c: h, tip: `${l}: <b>${fmtN(v)}</b> (${fmtP(pct(v, nThon))})`})), 170, 30)}
+      <div class="lgd">${STC.map(([l, v, c, h]) => `<div><i style="background:${h}"></i>${l}<b>${fmtN(v)}</b><small>${fmtP(pct(v, nThon))}</small></div>`).join("")}</div></div></div>
+
+    <div class="card c7"><h2>Hoạt động nhập liệu 14 ngày qua</h2>
+      <div class="cols">${days.map(x => `<div class="cl" data-tip="${x.d.toLocaleDateString("vi-VN")}: <b>${x.n}</b> lượt cập nhật<br>${x.xa.size} xã, phường"><em>${x.n || ""}</em><i style="height:${Math.round(100 * x.n / maxD)}%"></i></div>`).join("")}</div>
+      <div class="xlab">${days.map((x, i) => `<span>${i % 2 === 1 || i === 13 ? x.d.getDate() + "/" + (x.d.getMonth() + 1) : ""}</span>`).join("")}</div>
+      <p class="mut" style="margin:8px 0 0;font-size:12.5px">Số bản ghi các xã thêm hoặc sửa mỗi ngày (thôn, Phụ lục I–III, trường học, xác nhận).</p></div>
+
+    <div class="card c12"><h2>Tiến độ từng xã, phường</h2>
+      <div class="tools"><input id="fq" placeholder="Tìm xã, phường…" style="min-width:180px">
+        ${[["all", "Tất cả"], ["chua", "Chưa bắt đầu"], ["dang", "Đang nhập"], ["xong", "Nhập xong thôn"], ["xn", "Đã xác nhận"]].map(([k, l], i) => `<button class="chip${i ? "" : " on"}" data-f="${k}">${l}</button>`).join("")}
+        <select id="fs" style="margin-left:auto"><option value="stt">Theo danh mục</option><option value="asc">Tiến độ thấp trước</option><option value="desc">Tiến độ cao trước</option><option value="last">Cập nhật gần nhất</option></select></div>
+      <div class="tgrid" id="tg"></div>
+      <div class="scale">Tỷ lệ thôn, TDP đã nhập xong: ${["0%", "dưới 25%", "25–50%", "50–75%", "75–99%", "100%"].map((l, i) => `<i style="background:${SEQ[i]}"></i>${l}`).join(" ")} · <span style="color:#15803D;font-weight:800">✓</span> xã đã xác nhận hoàn thành</div></div>
+
+    <div class="card c6"><h2>Cơ cấu Trưởng thôn, Tổ trưởng (${fmtN(nT)} người)</h2>
+      ${nT ? `<div class="hb">${co.map(([l, v]) => `<span>${l}</span><div class="tr" data-tip="${l}: <b>${fmtN(v)}</b>/${fmtN(nT)} (${fmtP(pct(v, nT))})"><i style="width:${100 * pct(v, nT)}%;background:#2563EB"></i></div><b>${fmtP(pct(v, nT))}</b>`).join("")}</div>
+      <h3 style="margin:18px 0 8px;font-size:14px">Độ tuổi</h3>
+      <div class="hb">${ag.map(([l, v]) => `<span>${l}</span><div class="tr" data-tip="${l} tuổi: <b>${fmtN(v)}</b> người"><i style="width:${100 * v / maxA}%;background:#0EA5E9"></i></div><b>${fmtN(v)}</b>`).join("")}</div>` : `<p class="mut">Chưa có dữ liệu Phụ lục I.</p>`}</div>
+
+    <div class="card c6"><h2>Rà soát trường học theo cấp học</h2>
+      <div class="hb">${tl.map(([l, a, b]) => `<span>${l}</span><div class="tr" data-tip="${l}: đã rà soát <b>${a}</b>/${b} trường"><i style="width:${100 * pct(a, b)}%;background:#16A34A"></i></div><b>${a}/${b}</b>`).join("")}</div>
+      <div class="scale"><i style="background:#16A34A"></i>đã rà soát <i style="background:#EEF2F7;border:1px solid #CBD5E1"></i>chưa rà soát</div>
+      <h3 style="margin:18px 0 8px;font-size:14px">10 xã, phường có nhiều thôn chưa nhập nhất</h3>
+      <div class="hb">${xs.slice().sort((a, b) => (b.thon - b.xong) - (a.thon - a.xong)).slice(0, 10).map(s => `<a href="#xa/${s.x.ma}/thon" style="color:inherit">${esc(shortXa(s.x.ten))}</a><div class="tr" data-tip="${esc(s.x.ten)}: còn <b>${s.thon - s.xong}</b>/${s.thon} thôn chưa xong"><i style="width:${100 * pct(s.xong, s.thon)}%;background:#16A34A"></i><i style="width:${100 * pct(s.thon - s.xong, s.thon)}%;background:#FCA5A5"></i></div><b>${s.thon - s.xong}</b>`).join("")}</div></div>
   </div>
-  <div class="xgrid">${xs.map(s => `<a class="xcard" href="#xa/${s.x.ma}/thon"><div class="th" style="background-image:url('${MAPS}thumb/${s.x.ma}.jpg')"><span>${esc(s.x.ten)}</span></div>
-    <div class="bd"><div class="ln"><span>Thôn, TDP xong</span><b>${s.xong}/${s.thon}</b></div>${prog(s.xong, s.thon)}
-    <div class="ln"><span>Trường rà soát</span><b>${s.trDone}/${s.tr}</b></div>${prog(s.trDone, s.tr)}
-    <div class="ln"><span>${s.pl3 ? `<span class="tag t-pl3">${s.pl3} chưa bầu/lâm thời</span>` : ""}</span>${s.tt && s.tt.hoanThanh ? `<span class="tag t-ok">Đã xác nhận</span>` : `<span class="tag t-mis">Chưa xác nhận</span>`}</div></div></a>`).join("")}</div>
-  <div class="card"><h2>Tiến độ nhập liệu theo xã, phường</h2>
-  <div class="tw"><table><thead><tr><th>Xã, phường</th><th class="n">Thôn, TDP</th><th>Đã nhập xong</th><th class="n">Đủ 3 chức danh</th><th class="n">Chưa bầu, lâm thời</th><th class="n">Người PL II</th><th>Trường đã rà soát</th><th>Xác nhận</th><th>Cập nhật lần cuối</th></tr></thead><tbody>
+
+  <div class="card"><details class="more"><summary>Bảng chi tiết tiến độ 93 xã, phường</summary>
+  <div class="tw" style="margin-top:10px"><table><thead><tr><th>Xã, phường</th><th class="n">Thôn, TDP</th><th>Đã nhập xong</th><th class="n">Đủ 3 chức danh</th><th class="n">Chưa bầu, lâm thời</th><th class="n">Người PL II</th><th>Trường đã rà soát</th><th>Xác nhận</th><th>Cập nhật lần cuối</th></tr></thead><tbody>
   ${xs.map(s => `<tr><td><a href="#xa/${s.x.ma}/thon">${esc(s.x.ten)}</a></td><td class="n">${s.thon}</td>
     <td>${s.xong}/${s.thon} ${prog(s.xong, s.thon)}</td><td class="n">${s.du}</td><td class="n">${s.pl3 || ""}</td><td class="n">${s.n2 || ""}</td>
     <td>${s.trDone}/${s.tr} ${prog(s.trDone, s.tr)}</td>
     <td>${s.tt && s.tt.hoanThanh ? `<span class="tag t-ok">Đã xác nhận</span><div class="mut">${esc(s.tt.nguoiLap)} ${esc(s.tt.sdt)}</div>` : `<span class="tag t-mis">Chưa</span>`}</td>
     <td class="mut">${fmtT(s.last) || "Chưa nhập"}</td></tr>`).join("")}
   <tr class="tot"><td>Tổng</td><td class="n">${sum("thon")}</td><td>${sum("xong")}/${sum("thon")}</td><td class="n">${sum("du")}</td><td class="n">${sum("pl3")}</td><td class="n">${sum("n2")}</td><td>${sum("trDone")}/${sum("tr")}</td><td></td><td></td></tr>
-  </tbody></table></div>
+  </tbody></table></div></details>
   <div class="bar" style="margin-top:12px"><button class="btn p" id="xlsxAll">Tải Excel tổng hợp 93 xã, phường</button></div></div>`;
   $("#xlsxAll").onclick = () => exportXlsx(S.dm.xa.map(x => x.ma));
+
+  // lưới ô các xã: lọc, tìm, sắp xếp
+  let F = "all";
+  const draw = () => {
+    const q = $("#fq").value.trim().toLowerCase(), sort = $("#fs").value;
+    let list = xs.filter(s => {
+      const n = (s.x.ten || "").toLowerCase();
+      if (q && !n.includes(q)) return false;
+      const started = s.last || s.xong > 0;
+      return F === "all" || (F === "chua" && !started) || (F === "dang" && started && s.xong < s.thon) || (F === "xong" && s.thon && s.xong === s.thon) || (F === "xn" && s.tt && s.tt.hoanThanh);
+    });
+    if (sort === "asc") list.sort((a, b) => pct(a.xong, a.thon) - pct(b.xong, b.thon));
+    if (sort === "desc") list.sort((a, b) => pct(b.xong, b.thon) - pct(a.xong, a.thon));
+    if (sort === "last") list.sort((a, b) => String(b.last || "").localeCompare(String(a.last || "")));
+    $("#tg").innerHTML = list.length ? list.map(s => {
+      const p = pct(s.xong, s.thon), i = seqIdx(p), dark = i >= 3;
+      return `<a class="tl" href="#xa/${s.x.ma}/thon" style="background:${SEQ[i]};color:${dark ? "#fff" : "#0F172A"}" data-tip="<b>${esc(s.x.ten)}</b><br>Thôn, TDP xong: ${s.xong}/${s.thon}<br>Trường rà soát: ${s.trDone}/${s.tr}${s.pl3 ? "<br>Chưa bầu, lâm thời: " + s.pl3 : ""}<br>${s.last ? "Cập nhật: " + fmtT(s.last) : "Chưa nhập"}">
+        ${s.tt && s.tt.hoanThanh ? `<span class="ok">✓</span>` : ""}<span class="n">${esc(shortXa(s.x.ten))}</span><span class="p">${Math.round(100 * p)}%</span><span style="font-size:11px;opacity:.85">${s.xong}/${s.thon} thôn</span></a>`;
+    }).join("") : `<p class="mut">Không có xã, phường nào.</p>`;
+  };
+  $("#fq").oninput = draw; $("#fs").onchange = draw;
+  document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { F = b.dataset.f; document.querySelectorAll("[data-f]").forEach(x => x.classList.toggle("on", x === b)); draw(); });
+  draw();
 }
 
 /* ---------------- SỞ: tổng hợp bầu thôn ---------------- */
