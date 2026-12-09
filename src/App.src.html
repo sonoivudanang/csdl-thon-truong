@@ -151,6 +151,11 @@ a.tl .ok{position:absolute;top:6px;right:7px;font-size:11px;font-weight:800;back
 .scale i{width:22px;height:10px;border-radius:2px;display:inline-block}
 #tip{position:fixed;z-index:99;pointer-events:none;background:#0F172A;color:#fff;font-size:12.5px;padding:6px 9px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:none;max-width:260px;line-height:1.35}
 details.more>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:4px 0}
+.cdt th,.cdt td{text-align:center}.cdt td:first-child,.cdt th:first-child{text-align:left}
+.cdt td small{display:block;color:#64748B;font-size:11.5px}
+.cdt tr.grp td{background:#F1F5F9;font-weight:800;color:var(--navy);text-align:left}
+.sm3{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:18px;margin-top:16px}
+.sm3 h4{margin:0 0 8px;font-size:14px;color:var(--navy)}
 .xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:16px}
 a.xcard{display:block;background:#fff;border-radius:16px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line);color:#0F172A;text-decoration:none;transition:.18s}
 a.xcard:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(15,23,42,.14)}
@@ -1082,6 +1087,86 @@ function tongHopXa(ma){
     kiemBT: sameBT, nguoi1: all1.length, nguoi2: S.data.pl2.filter(r => r.xa === ma).length,
     nu1: all1.filter(r => r.gioiTinh === "Nữ").length, tre1: all1.filter(r => age(r) !== null && age(r) < 35).length};
 }
+/* ---------------- SỞ: chỉ số chung theo chức danh ---------------- */
+function tdNhom(s){
+  const t = String(s || "").toLowerCase();
+  if (!t.trim()) return "chua";
+  if (/thạc sĩ|tiến sĩ|thạc sỹ|tiến sỹ|đại học|cử nhân|kỹ sư|kĩ sư|bác sĩ/.test(t)) return "dh";
+  if (/cao đẳng|trung cấp/.test(t)) return "cd";
+  return "pt";
+}
+function chiSo(list){
+  const age = r => r.namSinh ? R.NAM_CHOT - r.namSinh : null, n = list.length;
+  const ages = list.map(age).filter(a => a !== null);
+  const c = f => list.filter(f).length;
+  return {n, nu: c(r => r.gioiTinh === "Nữ"), dv: c(r => r.dangVien),
+    a35: c(r => age(r) !== null && age(r) < 35), a45: c(r => age(r) !== null && age(r) >= 35 && age(r) <= 45), a60: c(r => age(r) !== null && age(r) > 45 && age(r) <= 60), a61: c(r => age(r) !== null && age(r) > 60),
+    tb: ages.length ? ages.reduce((a, b) => a + b, 0) / ages.length : null,
+    dh: c(r => tdNhom(r.trinhDo) === "dh"), cd: c(r => tdNhom(r.trinhDo) === "cd"), pt: c(r => tdNhom(r.trinhDo) === "pt"), chua: c(r => tdNhom(r.trinhDo) === "chua"),
+    taiCu: c(r => r.taiCu === "Tái cử"), moi: c(r => r.taiCu === "Mới"), kn: c(r => !R.blank(r.kiemNhiem))};
+}
+function cdRows(xa){
+  const p1 = S.data.pl1.filter(r => !xa || r.xa === xa), p2 = S.data.pl2.filter(r => !xa || r.xa === xa);
+  const rows = [["grp", "Phụ lục I – Chức danh chủ chốt"]];
+  R.CD1.forEach(c => rows.push([c.ten, chiSo(p1.filter(r => r.cd === c.ma)), 1]));
+  rows.push(["Cộng Phụ lục I", chiSo(p1), 1, "tot"]);
+  rows.push(["grp", "Phụ lục II – Chức danh phó và người tham gia hoạt động"]);
+  const known = new Set(R.CD2);
+  R.CD2.forEach(c => rows.push([c, chiSo(p2.filter(r => r.chucDanh === c)), 0]));
+  const khac = p2.filter(r => !known.has(r.chucDanh)); if (khac.length) rows.push(["Chức danh khác", chiSo(khac), 0]);
+  rows.push(["Cộng Phụ lục II", chiSo(p2), 0, "tot"]);
+  rows.push(["Tổng cộng", chiSo(p1.concat(p2)), 0, "tot"]);
+  return rows;
+}
+const CS_COLS = [["n", "Tổng số"], ["nu", "Nữ"], ["dv", "Đảng viên"], ["a35", "Dưới 35"], ["a45", "35–45"], ["a60", "46–60"], ["a61", "Trên 60"], ["tb", "Tuổi BQ"],
+  ["dh", "ĐH trở lên"], ["cd", "CĐ, TC"], ["pt", "THPT trở xuống"], ["chua", "Chưa ghi"], ["taiCu", "Tái cử"], ["moi", "Mới"], ["kn", "Kiêm nhiệm"]];
+function cdCard(){
+  return `<div class="card"><h2>Chỉ số chung theo chức danh</h2>
+  <div class="tools"><select id="cdXa" style="min-width:220px"><option value="">Toàn thành phố (93 xã, phường)</option>${S.dm.xa.map(x => `<option value="${x.ma}">${esc(x.ten)}</option>`).join("")}</select>
+    <span class="mut" id="cdNote" style="font-size:13px"></span><button class="btn s" id="cdXlsx" style="margin-left:auto">Tải Excel bảng này</button></div>
+  <div id="cdBody"></div></div>`;
+}
+function cdDraw(){
+  const xa = $("#cdXa").value, rows = cdRows(xa);
+  const cell = (o, k) => {
+    if (k === "tb") return o.tb === null ? "" : o.tb.toFixed(1).replace(".", ",");
+    if (k === "n") return `<b>${fmtN(o.n)}</b>`;
+    if (k === "taiCu" || k === "moi") return o[k] ? fmtN(o[k]) : "";
+    return o[k] ? `${fmtN(o[k])}<small>${fmtP(o[k] / o.n)}</small>` : (o.n ? "0" : "");
+  };
+  $("#cdNote").textContent = `Tuổi tính đến năm ${R.NAM_CHOT}. Tỷ lệ tính trên tổng số người của chức danh.`;
+  const chartRows = rows.filter(r => r[0] !== "grp" && !r[3] && r[1].n);
+  const panel = (k, l, col) => {
+    const mx = 1;
+    return `<div><h4>${l}</h4><div class="hb">${chartRows.map(r => { const v = r[1].n ? r[1][k] / r[1].n : 0;
+      return `<span style="font-size:12.5px">${esc(r[0].replace("Trưởng thôn / Tổ trưởng TDP", "Trưởng thôn, Tổ trưởng").replace("Trưởng ban công tác Mặt trận", "Trưởng ban CTMT").replace("Chi hội trưởng Hội", "CHT Hội").replace(" / Tổ phó TDP", ", Tổ phó"))}</span><div class="tr" data-tip="${esc(r[0])}: <b>${fmtN(r[1][k])}</b>/${fmtN(r[1].n)} người (${fmtP(v)})"><i style="width:${100 * v / mx}%;background:${col}"></i></div><b>${fmtP(v)}</b>`; }).join("")}</div></div>`;
+  };
+  $("#cdBody").innerHTML = `<div class="tw"><table class="cdt"><thead>
+    <tr><th rowspan="2">Chức danh</th><th rowspan="2">Tổng số</th><th rowspan="2">Nữ</th><th rowspan="2">Đảng viên</th><th colspan="5">Độ tuổi</th><th colspan="4">Trình độ</th><th colspan="2">Nhiệm kỳ</th><th rowspan="2">Kiêm nhiệm</th></tr>
+    <tr><th>Dưới 35</th><th>35–45</th><th>46–60</th><th>Trên 60</th><th>Tuổi BQ</th><th>ĐH trở lên</th><th>CĐ, TC</th><th>THPT trở xuống</th><th>Chưa ghi</th><th>Tái cử</th><th>Mới</th></tr></thead><tbody>
+    ${rows.map(r => r[0] === "grp" ? `<tr class="grp"><td colspan="16">${esc(r[1])}</td></tr>`
+      : `<tr class="${r[3] ? "tot" : ""}"><td>${esc(r[0])}</td>${CS_COLS.map(([k]) => `<td>${cell(r[1], k)}</td>`).join("")}</tr>`).join("")}
+  </tbody></table></div>
+  ${chartRows.length ? `<div class="sm3">${panel("nu", "Tỷ lệ nữ", "#E11D74")}${panel("dv", "Tỷ lệ đảng viên", "#C8102E")}${panel("a35", "Tỷ lệ dưới 35 tuổi", "#0EA5E9")}${panel("dh", "Tỷ lệ trình độ đại học trở lên", "#7C3AED")}</div>` : `<p class="mut" style="margin-top:12px">Chưa có dữ liệu để vẽ biểu đồ.</p>`}`;
+}
+async function cdExcel(){
+  try { await loadExcelJS(); } catch (e){ return toast(e.message, 1); }
+  const xa = $("#cdXa").value, rows = cdRows(xa), wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("Theo chuc danh");
+  const f = {name: "Times New Roman", size: 12};
+  ws.addRow(["CHỈ SỐ CHUNG THEO CHỨC DANH – " + (xa ? IX.xa[xa].ten.toUpperCase() : "93 XÃ, PHƯỜNG")]).font = Object.assign({}, f, {bold: true, size: 14});
+  ws.addRow(["Tuổi tính đến năm " + R.NAM_CHOT]).font = Object.assign({}, f, {italic: true});
+  const h = ws.addRow(["Chức danh"].concat(CS_COLS.map(c => c[1]))); h.font = Object.assign({}, f, {bold: true});
+  rows.forEach(r => {
+    if (r[0] === "grp"){ const x = ws.addRow([r[1]]); x.font = Object.assign({}, f, {bold: true}); return; }
+    const o = r[1]; const x = ws.addRow([r[0]].concat(CS_COLS.map(([k]) => k === "tb" ? (o.tb === null ? null : Math.round(o.tb * 10) / 10) : o[k])));
+    x.font = Object.assign({}, f, {bold: !!r[3]});
+  });
+  ws.columns.forEach((c, i) => c.width = i ? 11 : 42);
+  ws.eachRow((r, i) => { if (i >= 3) r.eachCell({includeEmpty: true}, c => { c.border = {top: {style: "thin"}, left: {style: "thin"}, bottom: {style: "thin"}, right: {style: "thin"}}; if (!c.font) c.font = f; }); });
+  const nm = "Chi so theo chuc danh - " + (xa ? IX.xa[xa].ten.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D") : "93 xa") + ".xlsx";
+  await saveBlob(new Blob([await wb.xlsx.writeBuffer()], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), nm);
+}
+
 function vTongHop(){
   const rows = S.dm.xa.map(x => Object.assign({x}, tongHopXa(x.ma)));
   const sum = k => rows.reduce((a, r) => a + (r[k] || 0), 0);
@@ -1093,7 +1178,7 @@ function vTongHop(){
     if (tt && !tt.hinhThuc) warn.push([t, "Chưa ghi hình thức bầu Trưởng thôn/Tổ trưởng"]);
     if (tt && t.soHo === null) warn.push([t, "Chưa nhập quy mô hộ gia đình (dùng để tính tỷ lệ tán thành)"]);
   });
-  $("#main").innerHTML = `
+  $("#main").innerHTML = cdCard() + `
   <div class="card"><h2>Trưởng thôn, Tổ trưởng tổ dân phố</h2><div class="tw"><table><thead><tr><th>Xã, phường</th><th class="n">Số người</th><th class="n">Nữ</th><th class="n">Đảng viên</th><th class="n">Dưới 35 tuổi</th><th class="n">Tuổi bình quân</th><th class="n">Tái cử</th><th class="n">Mới</th><th class="n">Bí thư kiêm Trưởng thôn</th></tr></thead><tbody>
   ${rows.map(r => `<tr><td>${esc(r.x.ten)}</td><td class="n">${r.n}</td><td class="n">${r.nu}${pc(r.nu, r.n)}</td><td class="n">${r.dv}${pc(r.dv, r.n)}</td><td class="n">${r.duoi35}${pc(r.duoi35, r.n)}</td>
     <td class="n">${r.tuoiTB === null ? "" : r.tuoiTB.toFixed(1).replace(".", ",")}</td><td class="n">${r.taiCu}</td><td class="n">${r.moi}</td><td class="n">${r.kiemBT}${pc(r.kiemBT, r.n)}</td></tr>`).join("")}
@@ -1107,6 +1192,7 @@ function vTongHop(){
   <div class="card"><h2>Cần kiểm tra lại (${warn.length})</h2>
   ${warn.length ? `<div class="tw"><table><thead><tr><th>Xã, phường</th><th>Thôn, TDP</th><th>Vấn đề</th></tr></thead><tbody>
   ${warn.map(([t, m]) => `<tr><td>${esc(IX.xa[t.xa].ten)}</td><td><a href="#xa/${t.xa}/thonedit/${encodeURIComponent(t.id)}">${esc(t.ten)}</a></td><td>${esc(m)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="mut">Không có.</p>`}</div>`;
+  $("#cdXa").onchange = cdDraw; $("#cdXlsx").onclick = cdExcel; cdDraw();
 }
 
 /* ---------------- SỞ: trường học ---------------- */
