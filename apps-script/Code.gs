@@ -141,10 +141,10 @@ function xuatSheet_() {
   var person = function (r) { return [r.hoTen, r.namSinh, r.gioiTinh, r.dangVien ? 'x' : '', r.trinhDo, r.ngheNghiep, r.kiemNhiem]; };
 
   var tabs = {
-    'PL I – Bí thư, Trưởng ban, Trưởng thôn': [['Xã, phường', 'Thôn, TDP', 'Tổng số đại diện hộ GĐ', 'Chức danh', 'Họ và tên', 'Năm sinh', 'Giới tính', 'Đảng viên', 'Trình độ', 'Nghề nghiệp', 'Kiêm nhiệm', 'Tái cử/Mới', 'SĐT', 'Ghi chú', 'Hình thức bầu', 'Số ĐD tán thành', 'Tỷ lệ tán thành', 'Cập nhật']]
+    'PL I – Bí thư, Trưởng ban, Trưởng thôn': [['Xã, phường', 'Thôn, TDP', 'Quy mô hộ GĐ', 'Chức danh', 'Họ và tên', 'Năm sinh', 'Giới tính', 'Đảng viên', 'Trình độ', 'Nghề nghiệp', 'Kiêm nhiệm', 'Tái cử/Mới', 'SĐT', 'Ghi chú', 'Hình thức bầu', 'Số ĐD tán thành', 'Tỷ lệ tán thành', 'Cập nhật']]
       .concat(db.data.pl1.slice().sort(ord).map(function (r) {
         var t = thon[r.thon] || {};
-        return [xaTen[r.xa], t.ten, t.soDaiDien, cdTen[r.cd]].concat(person(r), [r.taiCu, r.sdt, r.ghiChu, r.hinhThuc, r.soTanThanh, R.tyLe(r, t), r.capNhat]);
+        return [xaTen[r.xa], t.ten, t.soHo, cdTen[r.cd]].concat(person(r), [r.taiCu, r.sdt, r.ghiChu, r.hinhThuc, r.soTanThanh, R.tyLe(r, t), r.capNhat]);
       })),
     'PL II – Phó, người tham gia': [['Xã, phường', 'Thôn, TDP', 'Chức danh', 'Họ và tên', 'Năm sinh', 'Giới tính', 'Đảng viên', 'Trình độ', 'Nghề nghiệp', 'Kiêm nhiệm', 'SĐT', 'Ghi chú', 'Cập nhật']]
       .concat(db.data.pl2.slice().sort(ord).map(function (r) {
@@ -154,9 +154,9 @@ function xuatSheet_() {
       .concat(db.data.pl3.slice().sort(ord).map(function (r) {
         return [xaTen[r.xa], (thon[r.thon] || {}).ten, r.tinhTrang, r.nguyenNhan, r.lamThoi, r.duKien, r.deXuat, r.capNhat];
       })),
-    'Thôn, TDP': [['Xã, phường', 'STT', 'Thôn, TDP', 'Quy mô hộ GĐ', 'Tổng số đại diện hộ GĐ']]
+    'Thôn, TDP': [['Xã, phường', 'STT', 'Thôn, TDP', 'Quy mô hộ GĐ']]
       .concat(db.data.thon.slice().sort(function (a, b) { return ord({ xa: a.xa, thon: a.id }, { xa: b.xa, thon: b.id }); })
-        .map(function (t) { return [xaTen[t.xa], t.stt, t.ten, t.soHo, t.soDaiDien]; }))
+        .map(function (t) { return [xaTen[t.xa], t.stt, t.ten, t.soHo]; }))
   };
   Object.keys(R.KK).forEach(function (L) {   // mỗi loại trường một tab, cột theo mẫu TT 100
     var sc = R.KK[L];
@@ -334,9 +334,9 @@ var R = (function () {
         if (r.taiCu && TAI_CU.indexOf(r.taiCu) < 0) errs.push({ f: 'taiCu', msg: 'Tái cử / Mới: chọn trong danh sách' });
         if (r.hinhThuc && HINH_THUC.indexOf(r.hinhThuc) < 0) errs.push({ f: 'hinhThuc', msg: 'Hình thức bầu: chọn trong danh sách' });
         nonNeg(errs, 'soTanThanh', 'Số đại diện hộ tán thành', r.soTanThanh);
-        var tong = ctx.thon ? ctx.thon.soDaiDien : null;
+        var tong = ctx.thon ? ctx.thon.soHo : null;   // tỷ lệ tán thành tính theo quy mô hộ gia đình
         if (r.soTanThanh > 0 && tong !== null && tong !== undefined && r.soTanThanh > tong)
-          errs.push({ f: 'soTanThanh', msg: 'Số tán thành (' + r.soTanThanh + ') lớn hơn tổng số đại diện hộ gia đình (' + tong + ')' });
+          errs.push({ f: 'soTanThanh', msg: 'Số tán thành (' + r.soTanThanh + ') lớn hơn quy mô hộ gia đình của thôn (' + tong + ' hộ)' });
       }
     } else if (coll === 'pl3') {
       if (!r.thon) errs.push({ f: 'thon', msg: 'Thiếu thôn, tổ dân phố' });
@@ -351,7 +351,7 @@ var R = (function () {
 
   function tongDiem(r) { var kr = KR[r.loai], k = r.kk || {}; return kr ? 1 + (k[kr.ph] || 0) + (k[kr.le] || 0) : null; }
   function tyLe(r, thon) {
-    var t = thon && thon.soDaiDien;
+    var t = thon && thon.soHo;
     return t > 0 && r && r.soTanThanh !== null && r.soTanThanh !== undefined ? r.soTanThanh / t : null;
   }
 

@@ -324,7 +324,7 @@ function thonStatus(t){
   else if (n1 > 0){ tags.push(["t-warn", `PL I: ${n1}/3`]); cls = cls || "s-part"; }
   else if (!pl3) tags.push(["t-mis", "Chưa nhập"]);
   if (n2) tags.push(["t-mis", `PL II: ${n2} người`]);
-  if (t.soDaiDien === null && (n1 || pl3)) tags.push(["t-bad", "Thiếu tổng số đại diện hộ"]);
+  if (t.soHo === null && (n1 || pl3)) tags.push(["t-bad", "Thiếu quy mô hộ"]);
   if (ratio !== null && ratio <= 0.5) tags.push(["t-bad", "Tán thành " + fmtP(ratio)]);
   return {n1, n2, pl3, cls, tags, done: n1 === 3 || !!pl3};
 }
@@ -514,7 +514,7 @@ function panel(xa, thons, unplaced, api){
   } else {
     const s = thonStatus(t), p3 = IX.pl3[t.id], p2 = IX.pl2[t.id] || [];
     el.innerHTML = `<div class="ph"><div class="mut">${esc(IX.xa[xa].ten)}</div><h3>${esc(t.ten)}</h3>
-      <div class="mut">${t.soHo !== null ? fmtN(t.soHo) + " hộ" : ""}${t.soDaiDien !== null ? " · " + fmtN(t.soDaiDien) + " đại diện hộ" : ""}</div></div>
+      <div class="mut">${t.soHo !== null ? fmtN(t.soHo) + " hộ" : ""}</div></div>
     <div class="pb"><div>${tagsHtml(s.tags.map(([c, x]) => [c === "t-warn" && p3 && x === p3.tinhTrang ? "t-pl3" : c, x]))}</div>
       ${p3 ? `<div class="sec">Phụ lục III</div><div class="warnbox"><b>${esc(p3.tinhTrang)}</b>${p3.nguyenNhan ? "<br>" + esc(p3.nguyenNhan) : ""}${p3.lamThoi ? "<br>Lâm thời: " + esc(p3.lamThoi) : ""}${p3.duKien ? "<br>Dự kiến: " + esc(p3.duKien) : ""}</div>` : ""}
       <div class="sec">Phụ lục I</div>${R.CD1.map(c => personCard(c.ten, IX.pl1[t.id + "|" + c.ma], t)).join("")}
@@ -583,8 +583,7 @@ function vThonEdit(xa, id){
     <div class="grid">
       ${fld("thon", ["ten", "Tên thôn, tổ dân phố *", "text", "w2"], t.ten)}
       ${fld("thon", ["stt", "Số thứ tự", "int"], t.stt)}
-      ${fld("thon", ["soHo", "Quy mô hộ gia đình", "int"], t.soHo)}
-      ${fld("thon", ["soDaiDien", "Tổng số đại diện hộ gia đình (cột 3, PL I)", "int"], t.soDaiDien)}
+      ${fld("thon", ["soHo", "Quy mô hộ gia đình (dùng tính tỷ lệ tán thành)", "int"], t.soHo)}
     </div></div>
   <div class="card"><h2>Phụ lục I – Bí thư, Trưởng ban CTMT, Trưởng thôn/Tổ trưởng</h2>
     <p class="mut">Chức danh nào chưa có người thì để trống. Nếu thôn chưa bầu được hoặc có người lâm thời, khai ở Phụ lục III cuối trang.</p>
@@ -606,7 +605,7 @@ function vThonEdit(xa, id){
   draw2();
   const ratio = () => {
     const el = $("#ratio"); if (!el) return;
-    const tong = R.toInt(document.querySelector('[data-b="thon"][data-f="soDaiDien"]').value), tt = R.toInt(document.querySelector('[data-b="pl1-TT"][data-f="soTanThanh"]').value);
+    const tong = R.toInt(document.querySelector('[data-b="thon"][data-f="soHo"]').value), tt = R.toInt(document.querySelector('[data-b="pl1-TT"][data-f="soTanThanh"]').value);
     const r = tong > 0 && tt !== null && !isNaN(tt) ? tt / tong : null;
     el.textContent = r === null ? "–" : fmtP(r) + (r <= 0.5 ? " – chưa đạt (phải trên 50%)" : "");
     el.style.color = r !== null && r <= 0.5 ? "var(--red)" : "";
@@ -834,8 +833,7 @@ function vTongHop(){
     const tt = IX.pl1[t.id + "|TT"], r = R.tyLe(tt, t);
     if (r !== null && r <= 0.5) warn.push([t, "Tỷ lệ tán thành " + fmtP(r) + " (phải trên 50%)"]);
     if (tt && !tt.hinhThuc) warn.push([t, "Chưa ghi hình thức bầu Trưởng thôn/Tổ trưởng"]);
-    if (tt && t.soDaiDien === null) warn.push([t, "Chưa nhập tổng số đại diện hộ gia đình"]);
-    if (t.soHo && t.soDaiDien && t.soDaiDien > t.soHo) warn.push([t, `Tổng số đại diện hộ (${fmtN(t.soDaiDien)}) lớn hơn quy mô hộ (${fmtN(t.soHo)})`]);
+    if (tt && t.soHo === null) warn.push([t, "Chưa nhập quy mô hộ gia đình (dùng để tính tỷ lệ tán thành)"]);
   });
   $("#main").innerHTML = `
   <div class="card"><h2>Trưởng thôn, Tổ trưởng tổ dân phố</h2><div class="tw"><table><thead><tr><th>Xã, phường</th><th class="n">Số người</th><th class="n">Nữ</th><th class="n">Đảng viên</th><th class="n">Dưới 35 tuổi</th><th class="n">Tuổi bình quân</th><th class="n">Tái cử</th><th class="n">Mới</th><th class="n">Bí thư kiêm Trưởng thôn</th></tr></thead><tbody>
@@ -997,7 +995,7 @@ async function exportXlsx(xas){
   let ws = wb.addWorksheet("PL I - Truong thon, TTDP");
   sheetHead(ws, 17, "PHỤ LỤC I", "DANH SÁCH BÍ THƯ CHI BỘ, TRƯỞNG BAN CÔNG TÁC MẶT TRẬN, TRƯỞNG THÔN, TỔ TRƯỞNG TỔ DÂN PHỐ", xaLabel, "Số liệu tính đến hết ngày 30/11/2026",
     [5, 22, 11, 17, 22, 8, 7, 8, 15, 15, 16, 9, 13, 13, 15, 11, 10]);
-  headerRows(ws, ["TT", "Thôn, tổ dân phố", "Tổng số đại diện hộ gia đình", "Chức danh", "Họ và tên", "Năm sinh", "Giới tính", "Đảng viên (x)", "Trình độ học vấn, chuyên môn", "Nghề nghiệp hiện nay", "Chức danh kiêm nhiệm", "Tái cử / Mới", "Số điện thoại", "Ghi chú", "Hình thức bầu (1)", "Số đại diện hộ tán thành", "Tỷ lệ tán thành (2)"],
+  headerRows(ws, ["TT", "Thôn, tổ dân phố", "Quy mô hộ gia đình", "Chức danh", "Họ và tên", "Năm sinh", "Giới tính", "Đảng viên (x)", "Trình độ học vấn, chuyên môn", "Nghề nghiệp hiện nay", "Chức danh kiêm nhiệm", "Tái cử / Mới", "Số điện thoại", "Ghi chú", "Hình thức bầu (1)", "Số đại diện hộ tán thành", "Tỷ lệ tán thành (2)"],
     ["(1)", "(2)", "(3)", "", "(4)", "(5)", "(6)", "(7)", "(8)", "(9)", "(10)", "(11)", "(12)", "(13)", "(14)", "(15)", "(16)"]);
   let r = 9;
   // hàng: TT, thôn, tổng ĐD, chức danh, họ tên.. kiêm nhiệm (7), tái cử, sđt, ghi chú, hình thức, số tán thành, tỷ lệ
@@ -1008,7 +1006,7 @@ async function exportXlsx(xas){
       R.CD1.forEach(c => {
         const p = IX.pl1[t.id + "|" + c.ma] || {};
         const ratio = c.ma === "TT" ? R.tyLe(p, t) : null;
-        const row = dataRow(ws, r, [i + 1, t.ten, t.soDaiDien, c.ten, ...per(p), p.taiCu, p.sdt, p.ghiChu, c.ma === "TT" ? p.hinhThuc : "", c.ma === "TT" ? p.soTanThanh : "", ratio], {center: [0, 5, 6, 7, 11]});
+        const row = dataRow(ws, r, [i + 1, t.ten, t.soHo, c.ten, ...per(p), p.taiCu, p.sdt, p.ghiChu, c.ma === "TT" ? p.hinhThuc : "", c.ma === "TT" ? p.soTanThanh : "", ratio], {center: [0, 5, 6, 7, 11]});
         if (ratio !== null){ row.getCell(17).numFmt = "0.0%"; if (ratio <= 0.5) row.getCell(17).font = {name: FONT, size: 12, color: {argb: "FFC00000"}, bold: true}; }
         r++;
       });
@@ -1016,7 +1014,7 @@ async function exportXlsx(xas){
     });
   }
   footnotes(ws, r + 1, 17, ["(1) Ghi: “Giơ tay”, “Bỏ phiếu kín” hoặc “Phát phiếu lấy ý kiến hộ gia đình”.",
-    "(2) Tỷ lệ tán thành = số đại diện hộ gia đình tán thành / tổng số đại diện hộ gia đình của thôn, tổ dân phố (phải trên 50%)."]);
+    "(2) Tỷ lệ tán thành = số đại diện hộ gia đình tán thành / quy mô hộ gia đình của thôn, tổ dân phố (phải trên 50%)."]);
 
   // ---- PL II
   ws = wb.addWorksheet("PL II - Pho va nguoi tham gia");

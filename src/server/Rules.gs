@@ -152,9 +152,9 @@ var R = (function () {
         if (r.taiCu && TAI_CU.indexOf(r.taiCu) < 0) errs.push({ f: 'taiCu', msg: 'Tái cử / Mới: chọn trong danh sách' });
         if (r.hinhThuc && HINH_THUC.indexOf(r.hinhThuc) < 0) errs.push({ f: 'hinhThuc', msg: 'Hình thức bầu: chọn trong danh sách' });
         nonNeg(errs, 'soTanThanh', 'Số đại diện hộ tán thành', r.soTanThanh);
-        var tong = ctx.thon ? ctx.thon.soDaiDien : null;
+        var tong = ctx.thon ? ctx.thon.soHo : null;   // tỷ lệ tán thành tính theo quy mô hộ gia đình
         if (r.soTanThanh > 0 && tong !== null && tong !== undefined && r.soTanThanh > tong)
-          errs.push({ f: 'soTanThanh', msg: 'Số tán thành (' + r.soTanThanh + ') lớn hơn tổng số đại diện hộ gia đình (' + tong + ')' });
+          errs.push({ f: 'soTanThanh', msg: 'Số tán thành (' + r.soTanThanh + ') lớn hơn quy mô hộ gia đình của thôn (' + tong + ' hộ)' });
       }
     } else if (coll === 'pl3') {
       if (!r.thon) errs.push({ f: 'thon', msg: 'Thiếu thôn, tổ dân phố' });
@@ -169,7 +169,7 @@ var R = (function () {
 
   function tongDiem(r) { var kr = KR[r.loai], k = r.kk || {}; return kr ? 1 + (k[kr.ph] || 0) + (k[kr.le] || 0) : null; }
   function tyLe(r, thon) {
-    var t = thon && thon.soDaiDien;
+    var t = thon && thon.soHo;
     return t > 0 && r && r.soTanThanh !== null && r.soTanThanh !== undefined ? r.soTanThanh / t : null;
   }
 
