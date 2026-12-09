@@ -1591,6 +1591,14 @@ async function exportTT100(xas){
   try { const r = await fetch(base + "mau/mau_ra_soat_truong_tt100.xlsx"); if (!r.ok) throw new Error(r.status); buf = await r.arrayBuffer(); }
   catch (e){ toast("Không tải được file mẫu (" + e.message + ")", 1); return; }
   const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
+  // ExcelJS ghi lại kiểm tra dữ liệu thành các vùng chồng nhau (Excel báo lỗi khi mở): chỉ giữ cho các dòng số liệu (từ dòng 8)
+  wb.worksheets.forEach(w => {
+    const dv = w.dataValidations; if (!dv || !dv.model) return;
+    const g = {};
+    Object.keys(dv.model).forEach(k => { const mm = /^([A-Z]+)(\d+)$/.exec(k); if (!mm || +mm[2] < 8) return;
+      const key = mm[1] + "|" + JSON.stringify(dv.model[k]); const o = g[key] || (g[key] = {c: mm[1], a: +mm[2], b: +mm[2], v: dv.model[k]}); o.a = Math.min(o.a, +mm[2]); o.b = Math.max(o.b, +mm[2]); });
+    dv.model = {}; Object.values(g).forEach(o => { dv.model[`${o.c}${o.a}:${o.c}${o.b}`] = o.v; });
+  });
   const now = new Date().toLocaleDateString("vi-VN");
   let nTam = 0, nDone = 0, nAll = 0;
   LOAI_ORDER.forEach(L => {
