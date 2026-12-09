@@ -1,5 +1,5 @@
 /**
- * CSDL THÔN, TỔ DÂN PHỐ VÀ TRƯỜNG HỌC – 10 XÃ, PHƯỜNG (Sở Nội vụ TP Đà Nẵng)
+ * CSDL THÔN, TỔ DÂN PHỐ VÀ TRƯỜNG HỌC – 93 XÃ, PHƯỜNG (Sở Nội vụ TP Đà Nẵng)
  * Máy chủ Google Apps Script (chỉ là API lưu dữ liệu vào Google Drive). Giao diện ở GitHub Pages.
  * File Code.gs này được ghép từ Code.gs, Rules.gs, Core.gs, Seed.gs bằng src/build.py.
  *
@@ -7,8 +7,8 @@
  * Mã từng xã xem trong giao diện (đăng nhập bằng mã Sở → mục "Link các xã").
  * Không ghi mã vào mã nguồn: mã nằm trong Script Properties.
  */
-var DATA_FOLDER = 'CSDL_ThonTDP_10xa';
-var DATA_FILE = 'csdl_thon_tdp_10xa.json';
+var DATA_FOLDER = 'CSDL_ThonTDP_83xa';
+var DATA_FILE = 'csdl_thon_tdp_83xa.json';
 var BACKUP_KEEP = 30;
 var P = PropertiesService.getScriptProperties();
 
@@ -61,7 +61,7 @@ function roleOf_(key) {
   return null;
 }
 
-/** Chạy một lần sau khi dán mã: tạo file dữ liệu, mã Sở và mã 10 xã. */
+/** Chạy một lần sau khi dán mã: tạo file dữ liệu, mã Sở và mã 93 xã. */
 function caiDat() {
   dataFile_();
   if (!P.getProperty('ADMIN_KEY')) P.setProperty('ADMIN_KEY', newKey_());
@@ -70,16 +70,35 @@ function caiDat() {
   P.setProperty('KEYS', JSON.stringify(k));
   Logger.log('MÃ SỞ NỘI VỤ (giữ kín): ' + P.getProperty('ADMIN_KEY'));
   Logger.log('Thư mục dữ liệu: ' + folder_().getUrl());
+  // mở tạm (6 giờ) chức năng đọc bản đồ PDF trong thư mục bản đồ để GitHub chuyển thành ảnh
+  P.setProperty('MAPS_EXPORT_UNTIL', String(Date.now() + 6 * 3600 * 1000));
 }
 /** Đổi mã Sở khi nghi bị lộ (mã xã giữ nguyên). */
 function doiMaSo() { P.setProperty('ADMIN_KEY', newKey_()); Logger.log('MÃ SỞ MỚI: ' + P.getProperty('ADMIN_KEY')); }
 
 /* ---------------- API (giao diện nằm trên GitHub Pages) ---------------- */
 var APP_URL = 'https://sonoivudanang.github.io/csdl-thon-truong/';
+// Thư mục "3. PDF 93 XA, PHUONG_TP DA NANG": chỉ đọc file PDF bản đồ trong thư mục này, chỉ trong thời gian mở tạm
+var MAPS_FOLDER_ID = '1V9xfj-ib0Au8KH0uDgw-koGTXtyUnEDv';
+function mapsExport_(p) {
+  if (Date.now() > Number(P.getProperty('MAPS_EXPORT_UNTIL') || 0)) return json_({ ok: false, error: 'Đã đóng' });
+  var folder = DriveApp.getFolderById(MAPS_FOLDER_ID);
+  if (p.action === 'pdflist') {
+    var out = [], it = folder.getFilesByType(MimeType.PDF);
+    while (it.hasNext()) { var f = it.next(); out.push({ id: f.getId(), name: f.getName(), size: f.getSize() }); }
+    return json_({ ok: true, files: out });
+  }
+  var file = DriveApp.getFileById(String(p.id || ''));
+  var parents = file.getParents(), inFolder = false;
+  while (parents.hasNext()) if (parents.next().getId() === MAPS_FOLDER_ID) inFolder = true;
+  if (!inFolder || file.getMimeType() !== MimeType.PDF) return json_({ ok: false, error: 'Không phải bản đồ' });
+  return json_({ ok: true, name: file.getName(), b64: Utilities.base64Encode(file.getBlob().getBytes()) });
+}
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function doGet(e) {
   var p = e.parameter || {};
+  if (p.action === 'pdflist' || p.action === 'pdf') return mapsExport_(p);
   if (p.action === 'load') {
     var who = roleOf_(p.k);
     if (!who) return json_({ ok: false, error: 'Mã truy cập không đúng hoặc đã bị đổi. Liên hệ Sở Nội vụ để nhận link mới.' });
@@ -118,7 +137,50 @@ function doPost(e) {
     return json_({ ok: true, keys: k });
   }
   if (req.action === 'sheet') return json_({ ok: true, url: xuatSheet_() });
+  if (req.action === 'gop') return json_(gop_(req));
   return json_({ ok: false, error: 'Chức năng không hợp lệ' });
+}
+
+/**
+ * Gộp dữ liệu CSDL 10 xã (file csdl_thon_tdp_10xa.json trong cùng Drive) vào CSDL này.
+ * Chỉ chép thêm: bản ghi chưa có thì thêm, đã có thì chỉ thay khi bản bên 10 xã mới hơn. File 10 xã giữ nguyên.
+ * req.keys: mã truy cập cũ của 10 xã (để link cũ của các xã vẫn dùng được).
+ */
+function gop_(req) {
+  var it = DriveApp.getFilesByName('csdl_thon_tdp_10xa.json'), src = null;
+  while (it.hasNext()) { var f = it.next(); if (!f.isTrashed() && (!src || f.getLastUpdated() > src.getLastUpdated())) src = f; }
+  if (!src) return { ok: false, error: 'Không tìm thấy file csdl_thon_tdp_10xa.json' };
+  var s = JSON.parse(src.getBlob().getDataAsString('UTF-8'));
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) return { ok: false, error: 'Máy chủ đang bận' };
+  try {
+    var db = readDb_(), n = { xa: 0 }, thay = 0;
+    var co = {}; db.dm.xa.forEach(function (x) { co[x.ma] = 1; });
+    s.dm.xa.forEach(function (x) { if (!co[x.ma]) { db.dm.xa.push(x); n.xa++; } });
+    var ord = {}; SEED.xa.forEach(function (x, i) { ord[x.ma] = i; });
+    db.dm.xa.sort(function (a, b) { return (ord[a.ma] === undefined ? 999 : ord[a.ma]) - (ord[b.ma] === undefined ? 999 : ord[b.ma]); });
+    R.COLLS.forEach(function (c) {
+      var idx = {}; (db.data[c] || []).forEach(function (r, i) { idx[r.id] = i; });
+      n[c] = 0;
+      (s.data[c] || []).forEach(function (r) {
+        if (idx[r.id] === undefined) { db.data[c].push(r); n[c]++; }
+        else if (String(r.capNhat || '') > String(db.data[c][idx[r.id]].capNhat || '')) { db.data[c][idx[r.id]] = r; thay++; }
+      });
+    });
+    if (s.truongCu && s.truongCu.length) {
+      var cu = {}; (db.truongCu || []).forEach(function (r) { cu[r.id] = 1; });
+      db.truongCu = (db.truongCu || []).concat(s.truongCu.filter(function (r) { return !cu[r.id]; }));
+    }
+    if (req.keys) {
+      var k = keys_();
+      Object.keys(req.keys).forEach(function (ma) { if (co[ma] === undefined && /^[0-9a-f]{20}$/.test(req.keys[ma])) k[ma] = req.keys[ma]; });
+      s.dm.xa.forEach(function (x) { if (!k[x.ma]) k[x.ma] = newKey_(); });
+      P.setProperty('KEYS', JSON.stringify(k));
+    }
+    db.rev = (db.rev || 0) + 1; db.updated = new Date().toISOString();
+    writeDb_(db);
+    return { ok: true, them: n, thay: thay, nguon: s.updated, soXa: db.dm.xa.length };
+  } finally { lock.releaseLock(); }
 }
 
 /* ---------------- Google Sheet tổng hợp (Sở xem, lọc, in) ---------------- */
@@ -126,7 +188,7 @@ function xuatSheet_() {
   var db = readDb_(), id = P.getProperty('SHEET_ID'), ss = null;
   if (id) try { ss = SpreadsheetApp.openById(id); } catch (e) { }
   if (!ss) {
-    ss = SpreadsheetApp.create('CSDL thôn, TDP và trường học – 10 xã (tổng hợp)');
+    ss = SpreadsheetApp.create('CSDL thôn, TDP và trường học – 93 xã (tổng hợp)');
     DriveApp.getFileById(ss.getId()).moveTo(folder_());
     P.setProperty('SHEET_ID', ss.getId());
   }

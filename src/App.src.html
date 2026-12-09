@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CSDL thôn, TDP và trường học – 10 xã, phường</title>
+<title>CSDL thôn, TDP và trường học – 93 xã, phường</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/800.css">
@@ -165,7 +165,7 @@ a.xcard .bd .ln{display:flex;justify-content:space-between;margin-top:6px}
 <header>
   <div class="logo">SNV</div>
   <div class="ht"><div class="org">Sở Nội vụ thành phố Đà Nẵng</div>
-  <h1 id="ttl">CSDL thôn, tổ dân phố và trường học<small>10 xã, phường</small></h1></div>
+  <h1 id="ttl">CSDL thôn, tổ dân phố và trường học<small>93 xã, phường</small></h1></div>
   <span id="sync"></span>
   <button class="btn s" id="outBtn" style="display:none">Thoát</button>
 </header>
@@ -297,8 +297,8 @@ async function start(){
 function vLogin(err){
   $("#nav").style.display = "none";
   $("#main").innerHTML = DEMO ? `<div class="card login" style="max-width:720px"><h2>Chọn vai trò để dùng thử</h2>
-    <p>Bản thật: mỗi xã, phường mở bằng đường link riêng và chỉ thấy dữ liệu của mình; Sở Nội vụ xem toàn bộ 10 xã, phường.</p>
-    <div class="bar"><button class="btn p" data-k="demo-so">Sở Nội vụ (xem 10 xã, phường)</button></div>
+    <p>Bản thật: mỗi xã, phường mở bằng đường link riêng và chỉ thấy dữ liệu của mình; Sở Nội vụ xem toàn bộ 93 xã, phường.</p>
+    <div class="bar"><button class="btn p" data-k="demo-so">Sở Nội vụ (xem 93 xã, phường)</button></div>
     <p class="mut">Hoặc vào với vai trò một xã, phường:</p>
     <div class="bar">${window.__DEMO_SEED__.xa.map(x => `<button class="btn" data-k="demo-${x.ma}">${esc(x.ten)}</button>`).join("")}</div></div>`
   : `<div class="card login"><h2>Đăng nhập</h2>
@@ -360,7 +360,7 @@ function render(){
   LASTHASH = location.hash; ERR = null;
   const r = route(), nav = $("#nav"), m = $("#main");
   const xaTen = r.xa ? IX.xa[r.xa].ten : "";
-  $("#ttl").innerHTML = `CSDL thôn, tổ dân phố và trường học<small>${r.xa ? esc(xaTen) : "10 xã, phường"} · ${S.role === "admin" ? "tài khoản Sở Nội vụ" : "tài khoản xã, phường"}</small>`;
+  $("#ttl").innerHTML = `CSDL thôn, tổ dân phố và trường học<small>${r.xa ? esc(xaTen) : "93 xã, phường"} · ${S.role === "admin" ? "tài khoản Sở Nội vụ" : "tài khoản xã, phường"}</small>`;
   let tabs;
   if (r.xa) tabs = [[`xa/${r.xa}/thon`, "Bầu thôn, TDP"], [`xa/${r.xa}/truong`, "Trường học"], [`xa/${r.xa}/xuat`, "Hoàn thành & xuất phụ lục"]];
   else tabs = [["tiendo", "Tiến độ"], ["tonghop", "Tổng hợp bầu thôn"], ["truong", "Trường học"], ["links", "Link các xã & Google Sheet"]];
@@ -808,7 +808,7 @@ function vTienDo(){
     <td class="mut">${fmtT(s.last) || "Chưa nhập"}</td></tr>`).join("")}
   <tr class="tot"><td>Tổng</td><td class="n">${sum("thon")}</td><td>${sum("xong")}/${sum("thon")}</td><td class="n">${sum("du")}</td><td class="n">${sum("pl3")}</td><td class="n">${sum("n2")}</td><td>${sum("trDone")}/${sum("tr")}</td><td></td><td></td></tr>
   </tbody></table></div>
-  <div class="bar" style="margin-top:12px"><button class="btn p" id="xlsxAll">Tải Excel tổng hợp 10 xã, phường</button></div></div>`;
+  <div class="bar" style="margin-top:12px"><button class="btn p" id="xlsxAll">Tải Excel tổng hợp 93 xã, phường</button></div></div>`;
   $("#xlsxAll").onclick = () => exportXlsx(S.dm.xa.map(x => x.ma));
 }
 
@@ -873,7 +873,7 @@ function vTruongTH(){
   ${rows.map(r => `<tr><td><a href="#xa/${r.x.ma}/truong">${esc(r.x.ten)}</a></td><td>${r.done}/${r.n} ${prog(r.done, r.n)}</td><td class="n">${fmtN(r.lop)}</td><td class="n">${fmtN(r.hs)}</td><td class="n">${fmtN(r.giao)}</td><td class="n">${fmtN(r.comat)}</td><td class="n">${fmtN(r.hd)}</td><td class="n">${r.tam || ""}</td></tr>`).join("")}
   <tr class="tot"><td>Tổng</td><td>${tot("done")}/${tot("n")}</td><td class="n">${fmtN(tot("lop"))}</td><td class="n">${fmtN(tot("hs"))}</td><td class="n">${fmtN(tot("giao"))}</td><td class="n">${fmtN(tot("comat"))}</td><td class="n">${fmtN(tot("hd"))}</td><td class="n">${tot("tam")}</td></tr>
   </tbody></table></div>
-  <div class="bar" style="margin-top:12px"><button class="btn p" id="tt100All">Tải file rà soát trường học (mẫu TT 100) – 10 xã, phường</button></div></div>
+  <div class="bar" style="margin-top:12px"><button class="btn p" id="tt100All">Tải file rà soát trường học (mẫu TT 100) – 93 xã, phường</button></div></div>
   <div class="card"><h2>Cần kiểm tra lại (${odd.length})</h2>${odd.length ? `<div class="tw"><table><thead><tr><th>Xã, phường</th><th>Trường</th><th>Vấn đề</th></tr></thead><tbody>
   ${odd.map(([r, m]) => `<tr><td>${esc(IX.xa[r.xa].ten)}</td><td><a href="#xa/${r.xa}/truong">${esc(r.ten)}</a></td><td>${esc(m)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="mut">Không có.</p>`}</div>`;
   $("#tt100All").onclick = () => exportTT100(S.dm.xa.map(x => x.ma));
@@ -895,7 +895,7 @@ async function vLinks(){
       <td style="white-space:nowrap"><button class="btn s" data-cp="${esc(url)}">Chép</button> <button class="btn s d" data-rs="${x.ma}">Đổi mã</button></td></tr>`; }).join("")}</tbody></table></div>
     <div class="bar" style="margin-top:10px"><button class="btn" id="cpAll">Chép tất cả (gửi Zalo, email)</button></div>`;
     document.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => copyText(b.dataset.cp, "Đã chép link"));
-    $("#cpAll").onclick = () => copyText(S.dm.xa.map(x => x.ten + ": " + appBase() + "?k=" + keys[x.ma]).join("\n"), "Đã chép 10 link");
+    $("#cpAll").onclick = () => copyText(S.dm.xa.map(x => x.ten + ": " + appBase() + "?k=" + keys[x.ma]).join("\n"), "Đã chép 93 link");
     document.querySelectorAll("[data-rs]").forEach(b => b.onclick = async () => {
       if (!(await ask("Đổi mã của " + IX.xa[b.dataset.rs].ten + "? Link cũ sẽ không dùng được nữa.", "Đổi mã"))) return;
       const j = await apiPost({action: "resetKey", xa: b.dataset.rs}); if (j.ok) show(j.keys); else toast(j.error, 1);
@@ -935,7 +935,7 @@ async function exportTT100(xas){
       + `Ô tô ĐỎ NHẠT: số liệu tạm tính, trường chưa được xã xác nhận đã rà soát. Quy ước: lớp TH mặc định 2 buổi/ngày; lớp THCS tạm 1 buổi; trường nội trú, bán trú dân tộc học 2 buổi.`;
   });
   const out = await wb.xlsx.writeBuffer();
-  const name = xas.length === 1 ? "Ra soat truong TT100 - " + IX.xa[xas[0]].ten.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D") + ".xlsx" : "Ra soat truong TT100 - 10 xa.xlsx";
+  const name = xas.length === 1 ? "Ra soat truong TT100 - " + IX.xa[xas[0]].ten.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D") + ".xlsx" : "Ra soat truong TT100 - 93 xa.xlsx";
   await saveBlob(new Blob([out], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), name);
   toast(`Đã tạo ${name}: ${nDone}/${nAll} trường đã rà soát`);
 }
@@ -1058,7 +1058,7 @@ async function exportXlsx(xas){
       if (tt.nguoiLap){ const c3 = w.getCell(last + 5, 2); c3.value = tt.nguoiLap + (tt.sdt ? " – " + tt.sdt : ""); c3.font = {name: FONT, size: 12, bold: true}; } });
   }
   const buf = await wb.xlsx.writeBuffer();
-  const name = many ? "Tong hop thon TDP truong hoc 10 xa.xlsx" : "Phu luc thon TDP truong hoc - " + IX.xa[xas[0]].ten.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D") + ".xlsx";
+  const name = many ? "Tong hop thon TDP truong hoc 83 xa.xlsx" : "Phu luc thon TDP truong hoc - " + IX.xa[xas[0]].ten.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D") + ".xlsx";
   const blob = new Blob([buf], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
   if (dl){ try { await dl.save({filename: name, data: blob}); } catch (e){ if (e && e.code !== "declined") toast("Không tải được file: " + (e.message || e.code), 1); return; } }
