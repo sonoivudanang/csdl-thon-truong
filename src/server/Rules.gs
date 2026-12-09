@@ -58,7 +58,7 @@ var R = (function () {
     } else if (coll === 'truong') {
       o.ten = str(r.ten, 200); o.stt = toInt(r.stt); o.goc = r.goc || null; o.ghiChu = str(r.ghiChu, 300);
       o.rs = {};
-      ['phanHieu', 'diemTruong', 'soLop', 'soHS', 'lopNT', 'lopMG', 'lopTH', 'lopTHCS'].forEach(function (k) { o.rs[k] = toInt((r.rs || {})[k]); });
+      ['phanHieu', 'diemTruong', 'soLop', 'soHS', 'nguoiLV', 'lopNT', 'lopMG', 'lopTH', 'lopTHCS'].forEach(function (k) { o.rs[k] = toInt((r.rs || {})[k]); });
     } else if (coll === 'pl1') {
       person(); o.cd = str(r.cd, 5); o.taiCu = str(r.taiCu, 10);
       o.hinhThuc = str(r.hinhThuc, 60); o.soTanThanh = toInt(r.soTanThanh);
@@ -106,7 +106,7 @@ var R = (function () {
       });
     } else if (coll === 'truong') {
       if (blank(r.ten)) errs.push({ f: 'ten', msg: 'Tên trường: bắt buộc nhập' });
-      var L = { phanHieu: 'Số phân hiệu', diemTruong: 'Số điểm trường', soLop: 'Số lớp', soHS: 'Số học sinh',
+      var L = { phanHieu: 'Số phân hiệu', diemTruong: 'Số điểm trường', soLop: 'Số lớp', soHS: 'Số học sinh', nguoiLV: 'Số người làm việc được giao',
         lopNT: 'Số lớp nhà trẻ', lopMG: 'Số lớp mẫu giáo', lopTH: 'Số lớp tiểu học', lopTHCS: 'Số lớp THCS' };
       for (var k in L) nonNeg(errs, k, L[k], r.rs[k]);
       if (r.rs.soLop === null) errs.push({ f: 'soLop', msg: 'Số lớp: bắt buộc nhập' });

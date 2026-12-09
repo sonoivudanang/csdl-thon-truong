@@ -234,7 +234,7 @@ var R = (function () {
     } else if (coll === 'truong') {
       o.ten = str(r.ten, 200); o.stt = toInt(r.stt); o.goc = r.goc || null; o.ghiChu = str(r.ghiChu, 300);
       o.rs = {};
-      ['phanHieu', 'diemTruong', 'soLop', 'soHS', 'lopNT', 'lopMG', 'lopTH', 'lopTHCS'].forEach(function (k) { o.rs[k] = toInt((r.rs || {})[k]); });
+      ['phanHieu', 'diemTruong', 'soLop', 'soHS', 'nguoiLV', 'lopNT', 'lopMG', 'lopTH', 'lopTHCS'].forEach(function (k) { o.rs[k] = toInt((r.rs || {})[k]); });
     } else if (coll === 'pl1') {
       person(); o.cd = str(r.cd, 5); o.taiCu = str(r.taiCu, 10);
       o.hinhThuc = str(r.hinhThuc, 60); o.soTanThanh = toInt(r.soTanThanh);
@@ -282,7 +282,7 @@ var R = (function () {
       });
     } else if (coll === 'truong') {
       if (blank(r.ten)) errs.push({ f: 'ten', msg: 'Tên trường: bắt buộc nhập' });
-      var L = { phanHieu: 'Số phân hiệu', diemTruong: 'Số điểm trường', soLop: 'Số lớp', soHS: 'Số học sinh',
+      var L = { phanHieu: 'Số phân hiệu', diemTruong: 'Số điểm trường', soLop: 'Số lớp', soHS: 'Số học sinh', nguoiLV: 'Số người làm việc được giao',
         lopNT: 'Số lớp nhà trẻ', lopMG: 'Số lớp mẫu giáo', lopTH: 'Số lớp tiểu học', lopTHCS: 'Số lớp THCS' };
       for (var k in L) nonNeg(errs, k, L[k], r.rs[k]);
       if (r.rs.soLop === null) errs.push({ f: 'soLop', msg: 'Số lớp: bắt buộc nhập' });
@@ -930,7 +930,8 @@ function showErr(j, meta){
 }
 
 /* ---------------- XÃ: trường học ---------------- */
-const TF = [["phanHieu", "Số phân hiệu"], ["diemTruong", "Số điểm trường"], ["soLop", "Số lớp *"], ["soHS", "Số học sinh *"]];
+const TF = [["phanHieu", "Số phân hiệu"], ["diemTruong", "Số điểm trường"], ["soLop", "Số lớp *"], ["soHS", "Số học sinh *"], ["nguoiLV", "Số người làm việc được giao"]];
+const lvOf = r => (r.rs && r.rs.nguoiLV != null) ? r.rs.nguoiLV : ((r.goc && r.goc.nguoiLV) || 0);
 const TACH = {lopNT: "Lớp nhà trẻ", lopMG: "Lớp mẫu giáo", lopTH: "Lớp tiểu học", lopTHCS: "Lớp THCS"};
 function vTruong(xa){
   let list = clone(IX.truongXa[xa] || []);
@@ -939,7 +940,7 @@ function vTruong(xa){
     const hint = k => {
       if (!r.goc) return `<div class="hint">Trường mới</div>`;
       const o = g[k] ?? 0, v = s[k], ch = v !== null && v !== undefined && v !== o;
-      return `<div class="hint ${ch ? "chg" : ""}">Ngày 16/10: ${fmtN(o)}${ch ? " → chênh " + (v - o > 0 ? "+" : "") + fmtN(v - o) : ""}</div>`;
+      return `<div class="hint ${ch ? "chg" : ""}">${k === "nguoiLV" ? "Được giao theo NQ 68" : "Ngày 16/10"}: ${fmtN(o)}${ch ? " → chênh " + (v - o > 0 ? "+" : "") + fmtN(v - o) : ""}</div>`;
     };
     return `<div class="blk" id="blk-${esc(b)}"><h4>${i + 1}. ${r.goc ? esc(r.ten) : ""}<span class="sp"></span>
       ${r.goc ? `<button class="btn s" data-copy="${esc(r.id)}" type="button">Giữ nguyên số liệu 16/10</button>` : `<button class="btn s d" data-deltr="${esc(r.id)}" type="button">Xóa trường này</button>`}</h4>
@@ -947,7 +948,6 @@ function vTruong(xa){
       ${r.goc ? "" : fld(b, ["ten", "Tên trường *", "text", "w2"], r.ten)}
       ${TF.map(([k, l]) => fld(b, [k, l, "int"], s[k], hint(k))).join("")}
       ${tach ? tach.map(k => fld(b, [k, TACH[k], "int"], s[k])).join("") : ""}
-      <div><label class="f">Số người làm việc được giao</label><div style="padding:7px 0">${r.goc ? fmtN(g.nguoiLV) : "–"}</div><div class="hint">Theo NQ 68/NQ-HĐND (không sửa)</div></div>
       ${fld(b, ["ghiChu", "Ghi chú (sáp nhập, giải thể, đổi tên…)", "text", "w2"], r.ghiChu)}
       </div></div>`;
   };
@@ -1087,9 +1087,9 @@ function vTongHop(){
 /* ---------------- SỞ: trường học ---------------- */
 function vTruongTH(){
   const K = ["phanHieu", "diemTruong", "soLop", "soHS"];
-  const agg = ma => { const tr = IX.truongXa[ma] || [], o = {n: tr.length, done: 0, g: {}, s: {}, lv: 0};
+  const agg = ma => { const tr = IX.truongXa[ma] || [], o = {n: tr.length, done: 0, g: {}, s: {}, lv: 0, lvg: 0};
     K.forEach(k => { o.g[k] = 0; o.s[k] = 0; });
-    tr.forEach(r => { const d = daRS(r); if (d) o.done++; o.lv += (r.goc && r.goc.nguoiLV) || 0;
+    tr.forEach(r => { const d = daRS(r); if (d) o.done++; o.lv += lvOf(r); o.lvg += (r.goc && r.goc.nguoiLV) || 0;
       K.forEach(k => { o.g[k] += (r.goc && r.goc[k]) || 0; o.s[k] += d ? (r.rs[k] ?? 0) : ((r.goc && r.goc[k]) || 0); }); });
     return o; };
   const rows = S.dm.xa.map(x => Object.assign({x}, agg(x.ma)));
@@ -1102,8 +1102,8 @@ function vTruongTH(){
   $("#main").innerHTML = `<div class="card"><h2>Rà soát trường, lớp, học sinh</h2>
   <p class="mut">Cột “Rà soát” lấy số liệu xã đã nhập; trường chưa rà soát tạm lấy số liệu ngày 16/10/2026. Số nhỏ màu vàng là chênh lệch.</p>
   <div class="tw"><table><thead><tr><th>Xã, phường</th><th>Đã rà soát</th><th class="n">Phân hiệu</th><th class="n">Điểm trường</th><th class="n">Số lớp</th><th class="n">Số học sinh</th><th class="n">Người LV được giao</th></tr></thead><tbody>
-  ${rows.map(r => `<tr><td><a href="#xa/${r.x.ma}/truong">${esc(r.x.ten)}</a></td><td>${r.done}/${r.n} ${prog(r.done, r.n)}</td>${K.map(k => `<td class="n">${fmtN(r.s[k])}${diff(r.g[k], r.s[k])}</td>`).join("")}<td class="n">${fmtN(r.lv)}</td></tr>`).join("")}
-  <tr class="tot"><td>Tổng</td><td>${rows.reduce((a, r) => a + r.done, 0)}/${rows.reduce((a, r) => a + r.n, 0)}</td>${K.map(k => `<td class="n">${fmtN(rows.reduce((a, r) => a + r.s[k], 0))}${diff(rows.reduce((a, r) => a + r.g[k], 0), rows.reduce((a, r) => a + r.s[k], 0))}</td>`).join("")}<td class="n">${fmtN(rows.reduce((a, r) => a + r.lv, 0))}</td></tr>
+  ${rows.map(r => `<tr><td><a href="#xa/${r.x.ma}/truong">${esc(r.x.ten)}</a></td><td>${r.done}/${r.n} ${prog(r.done, r.n)}</td>${K.map(k => `<td class="n">${fmtN(r.s[k])}${diff(r.g[k], r.s[k])}</td>`).join("")}<td class="n">${fmtN(r.lv)}${diff(r.lvg, r.lv)}</td></tr>`).join("")}
+  <tr class="tot"><td>Tổng</td><td>${rows.reduce((a, r) => a + r.done, 0)}/${rows.reduce((a, r) => a + r.n, 0)}</td>${K.map(k => `<td class="n">${fmtN(rows.reduce((a, r) => a + r.s[k], 0))}${diff(rows.reduce((a, r) => a + r.g[k], 0), rows.reduce((a, r) => a + r.s[k], 0))}</td>`).join("")}<td class="n">${fmtN(rows.reduce((a, r) => a + r.lv, 0))}${diff(rows.reduce((a, r) => a + r.lvg, 0), rows.reduce((a, r) => a + r.lv, 0))}</td></tr>
   </tbody></table></div></div>
   <div class="card"><h2>Cần kiểm tra lại (${odd.length})</h2>${odd.length ? `<div class="tw"><table><thead><tr><th>Xã, phường</th><th>Trường</th><th>Vấn đề</th></tr></thead><tbody>
   ${odd.map(([r, m]) => `<tr><td>${esc(IX.xa[r.xa].ten)}</td><td><a href="#xa/${r.xa}/truong">${esc(r.ten)}</a></td><td>${esc(m)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="mut">Không có.</p>`}</div>`;
@@ -1249,16 +1249,16 @@ async function exportXlsx(xas){
   for (const ma of xas){
     const tr = IX.truongXa[ma] || [];
     const done = tr.filter(daRS), s = k => done.length ? done.reduce((a, x) => a + (x.rs[k] ?? 0), 0) : "";
-    { dataRow(ws, r, ["", IX.xa[ma].ten, s("phanHieu"), s("diemTruong"), s("soLop"), s("soHS"), tr.reduce((a, x) => a + ((x.goc && x.goc.nguoiLV) || 0), 0),
+    { dataRow(ws, r, ["", IX.xa[ma].ten, s("phanHieu"), s("diemTruong"), s("soLop"), s("soHS"), done.length ? done.reduce((a, x) => a + (x.rs.nguoiLV ?? ((x.goc && x.goc.nguoiLV) || 0)), 0) : "",
       tr.reduce((a, x) => a + ((x.goc && x.goc.soLop) || 0), 0), tr.reduce((a, x) => a + ((x.goc && x.goc.soHS) || 0), 0), "", "", ""], {bold: true, fill: "FFEEF2F8"}); r++; }
     tr.forEach((x, i) => {
       const g = x.goc || {}, v = x.rs || {}, t = R.loaiTach(x.ten);
       const tach = t && (v[t[0]] != null || v[t[1]] != null) ? `${TACH[t[0]]}: ${v[t[0]] ?? 0}; ${TACH[t[1]]}: ${v[t[1]] ?? 0}` : "";
-      dataRow(ws, r, [i + 1, x.ten, v.phanHieu, v.diemTruong, v.soLop, v.soHS, g.nguoiLV, g.soLop, g.soHS, tach, v.soHS != null && x.goc ? v.soHS - (g.soHS || 0) : "", x.ghiChu], {center: [0]});
+      dataRow(ws, r, [i + 1, x.ten, v.phanHieu, v.diemTruong, v.soLop, v.soHS, x.rs && x.rs.nguoiLV != null ? x.rs.nguoiLV : (daRS(x) ? g.nguoiLV : ""), g.soLop, g.soHS, tach, v.soHS != null && x.goc ? v.soHS - (g.soHS || 0) : "", x.ghiChu], {center: [0]});
       r++;
     });
   }
-  footnotes(ws, r + 1, 12, ["- Cột (3)–(6): số liệu xã, phường rà soát; ô trống là trường chưa rà soát; dòng xã, phường cộng các trường đã rà soát. Cột (7) theo Nghị quyết số 68/NQ-HĐND ngày 06/10/2026 của HĐND thành phố.",
+  footnotes(ws, r + 1, 12, ["- Cột (3)–(6): số liệu xã, phường rà soát; ô trống là trường chưa rà soát; dòng xã, phường cộng các trường đã rà soát. Cột (7): số người làm việc được giao do xã, phường rà soát (đối chiếu Nghị quyết số 68/NQ-HĐND ngày 06/10/2026 của HĐND thành phố).",
     "- Cột (10): trường mầm non tách số lớp nhà trẻ/mẫu giáo; trường liên cấp tách số lớp tiểu học/THCS."]);
 
   // ---- chữ ký (bản của xã)

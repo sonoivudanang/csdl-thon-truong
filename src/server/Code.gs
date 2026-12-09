@@ -151,10 +151,10 @@ function xuatSheet_() {
         return [xaTen[r.xa], (thon[r.thon] || {}).ten, r.tinhTrang, r.nguyenNhan, r.lamThoi, r.duKien, r.deXuat, r.capNhat];
       })),
     'Trường – rà soát': [['Xã, phường', 'Tên trường', 'Phân hiệu (gốc)', 'Điểm trường (gốc)', 'Số lớp (gốc)', 'Số HS (gốc)', 'Người LV được giao',
-      'Phân hiệu (rà soát)', 'Điểm trường (rà soát)', 'Số lớp (rà soát)', 'Số HS (rà soát)', 'Lớp nhà trẻ', 'Lớp mẫu giáo', 'Lớp tiểu học', 'Lớp THCS', 'Ghi chú', 'Cập nhật']]
+      'Phân hiệu (rà soát)', 'Điểm trường (rà soát)', 'Số lớp (rà soát)', 'Số HS (rà soát)', 'Người LV (rà soát)', 'Lớp nhà trẻ', 'Lớp mẫu giáo', 'Lớp tiểu học', 'Lớp THCS', 'Ghi chú', 'Cập nhật']]
       .concat(db.data.truong.slice().sort(ord).map(function (r) {
         var g = r.goc || {}, s = r.rs || {};
-        return [xaTen[r.xa], r.ten, g.phanHieu, g.diemTruong, g.soLop, g.soHS, g.nguoiLV, s.phanHieu, s.diemTruong, s.soLop, s.soHS, s.lopNT, s.lopMG, s.lopTH, s.lopTHCS, r.ghiChu, r.capNhat];
+        return [xaTen[r.xa], r.ten, g.phanHieu, g.diemTruong, g.soLop, g.soHS, g.nguoiLV, s.phanHieu, s.diemTruong, s.soLop, s.soHS, s.nguoiLV, s.lopNT, s.lopMG, s.lopTH, s.lopTHCS, r.ghiChu, r.capNhat];
       })),
     'Thôn, TDP': [['Xã, phường', 'STT', 'Thôn, TDP', 'Quy mô hộ GĐ', 'Tổng số đại diện hộ GĐ']]
       .concat(db.data.thon.slice().sort(function (a, b) { return ord({ xa: a.xa, thon: a.id }, { xa: b.xa, thon: b.id }); })
