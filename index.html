@@ -1664,86 +1664,93 @@ function footnotes(ws, r, ncol, notes){
 }
 function xaHeader(ws, r, ncol, text){ const L = ws.getColumn(ncol).letter; ws.mergeCells(`A${r}:${L}${r}`); const c = ws.getCell(`A${r}`); c.value = text; c.font = {name: FONT, size: 12, bold: true}; c.fill = {type: "pattern", pattern: "solid", fgColor: {argb: "FFEEF2F8"}}; c.border = BORDER; }
 
+// Điền dữ liệu vào đúng file mẫu Phụ lục I–III (giữ nguyên tiêu đề, cột, định dạng, ghi chú của mẫu)
+async function fillPhuLuc(ExcelJS, buf, D){
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
+  const clone = o => JSON.parse(JSON.stringify(o || {}));
+  const prep = ws => {
+    const ncol = ws.actualColumnCount || ws.columnCount;
+    const st = []; for (let c = 1; c <= ncol; c++) st[c] = clone(ws.getCell(9, c).style);
+    // ghi chú cuối mẫu: các dòng từ dòng đầu tiên có chữ ở cột A mà không phải số thứ tự
+    const notes = [];
+    for (let r = 9; r <= ws.rowCount; r++){
+      const v = ws.getCell(r, 1).value;
+      if (typeof v === "string" && v.trim() && !/^\d+$/.test(v.trim())) notes.push({text: v, style: clone(ws.getCell(r, 1).style), h: ws.getRow(r).height});
+    }
+    Object.keys(ws._merges || {}).forEach(k => { const m = ws._merges[k]; if (m.top >= 9) ws.unMergeCells(m.top, m.left, m.bottom, m.right); });
+    for (let r = 9; r <= ws.rowCount; r++){ const row = ws.getRow(r); row.height = undefined; for (let c = 1; c <= Math.max(ncol, 20); c++){ const cell = row.getCell(c); cell.value = null; cell.style = {}; } }
+    return {ncol, st, notes, r: 9};
+  };
+  const put = (ws, P, vals) => {
+    const row = ws.getRow(P.r);
+    for (let c = 1; c <= P.ncol; c++){ const cell = row.getCell(c); cell.style = clone(P.st[c]); const v = vals[c - 1]; cell.value = v === undefined || v === "" ? null : v; }
+    return P.r++;
+  };
+  const merge = (ws, col, a, b) => { if (b > a) ws.mergeCells(a, col, b, col); };
+  const xaRow = (ws, P, text) => { const r = put(ws, P, [text]); ws.mergeCells(r, 1, r, P.ncol); const c = ws.getCell(r, 1); c.font = Object.assign({}, c.font, {bold: true}); c.alignment = {horizontal: "left", vertical: "middle"}; c.fill = {type: "pattern", pattern: "solid", fgColor: {argb: "FFF2F2F2"}}; };
+  const finish = (ws, P) => {
+    P.r++;
+    P.notes.forEach(n => { const r = P.r++; const c = ws.getCell(r, 1); c.value = n.text; c.style = clone(n.style); ws.mergeCells(r, 1, r, P.ncol); if (n.h) ws.getRow(r).height = n.h; });
+    if (D.ky){ const r = P.r + 1; const f = {name: "Times New Roman", size: 12, bold: true};
+      const a = ws.getCell(r, 2); a.value = "NGƯỜI LẬP BIỂU"; a.font = f; a.alignment = {horizontal: "center"};
+      const L = Math.max(P.ncol - 3, 4); const b = ws.getCell(r, L); b.value = "TM. ỦY BAN NHÂN DÂN"; b.font = f; b.alignment = {horizontal: "center"}; ws.mergeCells(r, L, r, P.ncol);
+      const bb = ws.getCell(r + 1, L); bb.value = "CHỦ TỊCH"; bb.font = f; bb.alignment = {horizontal: "center"}; ws.mergeCells(r + 1, L, r + 1, P.ncol);
+      if (D.ky.nguoiLap){ const c = ws.getCell(r + 6, 2); c.value = D.ky.nguoiLap + (D.ky.sdt ? " – " + D.ky.sdt : ""); c.font = f; c.alignment = {horizontal: "center"}; } }
+  };
+  const label = cell => { const c = cell; const t = String(c.value || ""); c.value = t.replace(/Xã \(phường\):.*/, D.many ? D.xaLabel : "Xã (phường): " + D.xaLabel); };
+  const per = p => [p.hoTen, p.namSinh, p.gioiTinh, p.dangVien ? "x" : "", p.trinhDo, p.ngheNghiep, p.kiemNhiem];
+  const [w1, w2, w3] = wb.worksheets;
+  // ---- PL I: TT | Thôn | Tổng số đại diện hộ (quy mô hộ) | Chức danh | Họ tên | Năm sinh | Giới tính | ĐV | Trình độ | Nghề nghiệp | Kiêm nhiệm | Tái cử/Mới | SĐT | Ghi chú
+  label(w1.getCell("A5")); let P = prep(w1); if ((w1.getColumn(13).width || 0) < 12.5) w1.getColumn(13).width = 12.5;
+  D.xas.forEach(x => {
+    if (D.many) xaRow(w1, P, x.ten);
+    x.thons.forEach((t, i) => {
+      const top = P.r;
+      D.cd1.forEach(c => { const p = t.pl1[c.ma] || {};
+        let gc = p.ghiChu || "";
+        if (c.ma === "TT" && (p.hinhThuc || t.tyLe !== null)) gc = [p.hinhThuc, t.tyLe !== null ? "tán thành " + (Math.round(t.tyLe * 1000) / 10).toString().replace(".", ",") + "%" : "", gc].filter(Boolean).join("; ");
+        put(w1, P, [i + 1, t.ten, t.soHo, c.mau, ...per(p), p.taiCu, p.sdt, gc]); });
+      [1, 2, 3].forEach(col => merge(w1, col, top, P.r - 1));
+    });
+  });
+  finish(w1, P);
+  // ---- PL II
+  label(w2.getCell("A5")); P = prep(w2);
+  D.xas.forEach(x => {
+    const ths = x.thons.filter(t => t.pl2.length); if (D.many){ if (!ths.length) return; xaRow(w2, P, x.ten); }
+    let k = 0;
+    ths.forEach(t => { const top = P.r; t.pl2.forEach(p => put(w2, P, [++k, t.ten, p.chucDanh, ...per(p), p.sdt, p.ghiChu])); merge(w2, 2, top, P.r - 1); });
+  });
+  if (P.r === 9) put(w2, P, ["", "Không có"]);
+  finish(w2, P);
+  // ---- PL III
+  label(w3.getCell("A5")); P = prep(w3);
+  D.xas.forEach(x => {
+    const ths = x.thons.filter(t => t.pl3); if (D.many){ if (!ths.length) return; xaRow(w3, P, x.ten); }
+    ths.forEach((t, i) => { const p = t.pl3; put(w3, P, [i + 1, t.ten, p.tinhTrang, p.nguyenNhan, p.lamThoi, p.duKien, p.deXuat]); });
+  });
+  if (P.r === 9) put(w3, P, ["", "Không có"]);
+  finish(w3, P);
+  return wb.xlsx.writeBuffer();
+}
+
 async function exportXlsx(xas){
   try { await loadExcelJS(); } catch (e){ toast(e.message, 1); return; }
-  const many = xas.length > 1, xaLabel = many ? `Tổng hợp ${xas.length} xã, phường` : "Xã (phường): " + IX.xa[xas[0]].ten.replace(/^(Xã|Phường)\s+/, "");
-  const wb = new ExcelJS.Workbook(); wb.creator = "Sở Nội vụ TP Đà Nẵng";
-  const per = r => [r.hoTen, r.namSinh, r.gioiTinh, r.dangVien ? "x" : "", r.trinhDo, r.ngheNghiep, r.kiemNhiem];
-
-  // ---- PL I
-  let ws = wb.addWorksheet("PL I - Truong thon, TTDP");
-  sheetHead(ws, 17, "PHỤ LỤC I", "DANH SÁCH BÍ THƯ CHI BỘ, TRƯỞNG BAN CÔNG TÁC MẶT TRẬN, TRƯỞNG THÔN, TỔ TRƯỞNG TỔ DÂN PHỐ", xaLabel, "Số liệu tính đến hết ngày 30/11/2026",
-    [5, 22, 11, 17, 22, 8, 7, 8, 15, 15, 16, 9, 13, 13, 15, 11, 10]);
-  headerRows(ws, ["TT", "Thôn, tổ dân phố", "Quy mô hộ gia đình", "Chức danh", "Họ và tên", "Năm sinh", "Giới tính", "Đảng viên (x)", "Trình độ học vấn, chuyên môn", "Nghề nghiệp hiện nay", "Chức danh kiêm nhiệm", "Tái cử / Mới", "Số điện thoại", "Ghi chú", "Hình thức bầu (1)", "Số đại diện hộ tán thành", "Tỷ lệ tán thành (2)"],
-    ["(1)", "(2)", "(3)", "", "(4)", "(5)", "(6)", "(7)", "(8)", "(9)", "(10)", "(11)", "(12)", "(13)", "(14)", "(15)", "(16)"]);
-  let r = 9;
-  // hàng: TT, thôn, tổng ĐD, chức danh, họ tên.. kiêm nhiệm (7), tái cử, sđt, ghi chú, hình thức, số tán thành, tỷ lệ
-  for (const ma of xas){
-    if (many){ xaHeader(ws, r, 17, IX.xa[ma].ten); r++; }
-    (IX.thonXa[ma] || []).forEach((t, i) => {
-      const top = r;
-      R.CD1.forEach(c => {
-        const p = IX.pl1[t.id + "|" + c.ma] || {};
-        const ratio = c.ma === "TT" ? R.tyLe(p, t) : null;
-        const row = dataRow(ws, r, [i + 1, t.ten, t.soHo, c.ten, ...per(p), p.taiCu, p.sdt, p.ghiChu, c.ma === "TT" ? p.hinhThuc : "", c.ma === "TT" ? p.soTanThanh : "", ratio], {center: [0, 5, 6, 7, 11]});
-        if (ratio !== null){ row.getCell(17).numFmt = "0.0%"; if (ratio <= 0.5) row.getCell(17).font = {name: FONT, size: 12, color: {argb: "FFC00000"}, bold: true}; }
-        r++;
-      });
-      ["A", "B", "C"].forEach(L => ws.mergeCells(`${L}${top}:${L}${r - 1}`));
-    });
-  }
-  footnotes(ws, r + 1, 17, ["(1) Ghi: “Giơ tay”, “Bỏ phiếu kín” hoặc “Phát phiếu lấy ý kiến hộ gia đình”.",
-    "(2) Tỷ lệ tán thành = số đại diện hộ gia đình tán thành / quy mô hộ gia đình của thôn, tổ dân phố (phải trên 50%)."]);
-
-  // ---- PL II
-  ws = wb.addWorksheet("PL II - Pho va nguoi tham gia");
-  sheetHead(ws, 12, "PHỤ LỤC II", "DANH SÁCH PHÓ TRƯỞNG THÔN, TỔ PHÓ TỔ DÂN PHỐ VÀ CÁC CHỨC DANH NGƯỜI THAM GIA HOẠT ĐỘNG Ở THÔN, TỔ DÂN PHỐ", xaLabel, "Số liệu tính đến hết ngày 15/11/2026",
-    [5, 24, 26, 24, 8, 7, 8, 16, 16, 18, 13, 14]);
-  headerRows(ws, ["TT", "Thôn, tổ dân phố", "Chức danh (1)", "Họ và tên", "Năm sinh", "Giới tính", "Đảng viên (x)", "Trình độ chuyên môn", "Nghề nghiệp hiện nay", "Kiêm nhiệm chức danh khác (nếu có)", "Số điện thoại", "Ghi chú"],
-    ["(1)", "(2)", "(3)", "(4)", "(5)", "(6)", "(7)", "(8)", "(9)", "(10)", "(11)", "(12)"]);
-  r = 9;
-  for (const ma of xas){
-    if (many){ if (!(IX.thonXa[ma] || []).some(t => (IX.pl2[t.id] || []).length)) continue; xaHeader(ws, r, 12, IX.xa[ma].ten); r++; }
-    let k = 0;
-    (IX.thonXa[ma] || []).forEach(t => {
-      const ps = IX.pl2[t.id] || []; if (!ps.length) return;
-      k++; const top = r;
-      ps.forEach(p => { dataRow(ws, r, [k, t.ten, p.chucDanh, ...per(p), p.sdt, p.ghiChu], {center: [0, 4, 5, 6]}); r++; });
-      if (r - 1 > top) ["A", "B"].forEach(L => ws.mergeCells(`${L}${top}:${L}${r - 1}`));
-    });
-  }
-  footnotes(ws, r + 1, 12, ["(1) Ghi đúng tên chức danh: Phó Trưởng thôn, Tổ phó tổ dân phố và các chức danh người tham gia hoạt động theo Nghị quyết số 53/2026/NQ-HĐND ngày 29/6/2026 của HĐND thành phố.",
-    "Số lượng bố trí tại mỗi thôn, tổ dân phố không vượt quá số lượng tối đa theo Nghị quyết số 53/2026/NQ-HĐND; Phó Trưởng thôn, Tổ phó được lựa chọn sau khi Trưởng thôn, Tổ trưởng được UBND cấp xã công nhận."]);
-
-  // ---- PL III
-  ws = wb.addWorksheet("PL III - Chua bau, lam thoi");
-  sheetHead(ws, 7, "PHỤ LỤC III", "DANH SÁCH THÔN, TỔ DÂN PHỐ CHƯA BẦU ĐƯỢC CÁC CHỨC DANH", xaLabel, "Số liệu tính đến hết ngày 15/11/2026", [5, 26, 22, 34, 26, 22, 34]);
-  headerRows(ws, ["TT", "Thôn, tổ dân phố", "Tình trạng (1)", "Nguyên nhân", "Người được chỉ định lâm thời", "Dự kiến thời gian bầu / bầu lại", "Đề xuất, kiến nghị"], ["(1)", "(2)", "(3)", "(4)", "(5)", "(6)", "(7)"]);
-  r = 9;
-  for (const ma of xas){
-    const items = (IX.thonXa[ma] || []).filter(t => IX.pl3[t.id]);
-    if (many){ if (!items.length) continue; xaHeader(ws, r, 7, IX.xa[ma].ten); r++; }
-    items.forEach((t, i) => { const p = IX.pl3[t.id]; dataRow(ws, r, [i + 1, t.ten, p.tinhTrang, p.nguyenNhan, p.lamThoi, p.duKien, p.deXuat], {center: [0]}); r++; });
-  }
-  if (r === 9){ dataRow(ws, r, ["", "Không có", "", "", "", "", ""]); r++; }
-  footnotes(ws, r + 1, 7, ["(1) Ghi: “Chưa tổ chức bầu”, “Bầu lại”, “Phát phiếu lấy ý kiến chưa đạt”, “Lâm thời”, “Điều chỉnh nhiệm kỳ”.",
-    "(2) Điều chỉnh nhiệm kỳ: ghi “rút ngắn” hoặc “kéo dài” kèm số tháng; trường hợp trên 06 tháng nêu căn cứ xác định thời điểm kết thúc nhiệm kỳ, lý do và đề xuất. Thời gian lâm thời không quá 06 tháng kể từ ngày có quyết định chỉ định."]);
-
-  // ---- chữ ký (bản của xã)
-  if (!many){
-    const tt = IX.tt[xas[0]] || {};
-    wb.worksheets.forEach(w => { const last = w.rowCount + 2; const L = w.columnCount; const c1 = w.getCell(last, 2); c1.value = "NGƯỜI LẬP BIỂU"; c1.font = {name: FONT, size: 12, bold: true};
-      const c2 = w.getCell(last, Math.max(L - 3, 4)); c2.value = "TM. ỦY BAN NHÂN DÂN"; c2.font = {name: FONT, size: 12, bold: true};
-      if (tt.nguoiLap){ const c3 = w.getCell(last + 5, 2); c3.value = tt.nguoiLap + (tt.sdt ? " – " + tt.sdt : ""); c3.font = {name: FONT, size: 12, bold: true}; } });
-  }
-  const buf = await wb.xlsx.writeBuffer();
-  const name = many ? "Tong hop thon TDP truong hoc 83 xa.xlsx" : "Phu luc thon TDP truong hoc - " + IX.xa[xas[0]].ten.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D") + ".xlsx";
-  const blob = new Blob([buf], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
-  const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
-  if (dl){ try { await dl.save({filename: name, data: blob}); } catch (e){ if (e && e.code !== "declined") toast("Không tải được file: " + (e.message || e.code), 1); return; } }
-  else { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }
-  toast("Đã tạo file " + name);
+  const many = xas.length > 1;
+  let buf;
+  try { const r = await fetch(MAPS.replace(/maps\/$/, "") + "mau/mau_phu_luc_bau_thon.xlsx", {cache: "no-cache"}); if (!r.ok) throw new Error(r.status); buf = await r.arrayBuffer(); }
+  catch (e){ toast("Không tải được file mẫu phụ lục (" + e.message + ")", 1); return; }
+  const MAU = {BT: "Bí thư", MT: "Trưởng ban CTMT", TT: "Trưởng thôn/ tổ trưởng TDP"};
+  const D = {many, xaLabel: many ? `Tổng hợp ${xas.length} xã, phường` : IX.xa[xas[0]].ten.replace(/^(Xã|Phường)\s+/, ""),
+    cd1: R.CD1.map(c => ({ma: c.ma, mau: MAU[c.ma] || c.ten})), ky: many ? null : (IX.tt[xas[0]] || {}),
+    xas: xas.map(ma => ({ten: IX.xa[ma].ten, thons: (IX.thonXa[ma] || []).map(t => {
+      const pl1 = {}; R.CD1.forEach(c => { pl1[c.ma] = IX.pl1[t.id + "|" + c.ma] || null; });
+      return {ten: t.ten, soHo: t.soHo, tyLe: R.tyLe(pl1.TT, t), pl1, pl2: IX.pl2[t.id] || [], pl3: IX.pl3[t.id] || null};
+    })}))};
+  let out;
+  try { out = await fillPhuLuc(ExcelJS, buf, D); } catch (e){ toast("Lỗi tạo file: " + e.message, 1); return; }
+  const name = many ? "Phu luc bau thon TDP - 93 xa.xlsx" : "Phu luc bau thon TDP - " + IX.xa[xas[0]].ten.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D") + ".xlsx";
+  await saveBlob(new Blob([out], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), name);
 }
 
 start();
