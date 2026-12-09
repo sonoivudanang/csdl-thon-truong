@@ -97,6 +97,8 @@ tr.tot td{background:#FFF7E0!important;font-weight:800}
 .ratio{font-weight:800}
 .hint{font-size:12.5px;color:var(--mut);margin-top:4px}
 .hint.chg{color:#B45309;font-weight:600}
+.tamcell input,.tamcell select{border-color:#F87171;background:#FFF1F2}
+.calc{padding:8px 10px;background:#F1F5F9;border-radius:10px;font-weight:700}
 .back{color:var(--blue);text-decoration:none;font-weight:600}
 /* ---- thẻ xã (Sở) ---- */
 .xgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:16px}
@@ -333,7 +335,7 @@ function xaStats(ma){
   return {thon: thons.length, du: st.filter(s => s.n1 === 3).length, coTT: thons.filter(t => IX.pl1[t.id + "|TT"]).length, pl3: st.filter(s => s.pl3).length,
     xong: st.filter(s => s.done).length, n2: st.reduce((a, s) => a + s.n2, 0), tr: tr.length, trDone, tt: IX.tt[ma], last: ups[ups.length - 1]};
 }
-const daRS = r => !!r.rs && r.rs.soLop != null && r.rs.soHS != null;
+const daRS = r => r.daRS === true;
 const tagsHtml = tags => tags.map(([c, t]) => `<span class="tag ${c}">${esc(t)}</span>`).join("");
 const prog = (a, b) => `<div class="prog" title="${a}/${b}"><i style="width:${b ? Math.round(100 * a / b) : 0}%"></i></div>`;
 
@@ -674,56 +676,77 @@ function showErr(j, meta){
   $("#err").scrollIntoView({behavior: "smooth"});
 }
 
-/* ---------------- XÃ: trường học ---------------- */
-const TF = [["phanHieu", "Số phân hiệu"], ["diemTruong", "Số điểm trường"], ["soLop", "Số lớp *"], ["soHS", "Số học sinh *"], ["nguoiLV", "Số người làm việc được giao"]];
-const lvOf = r => (r.rs && r.rs.nguoiLV != null) ? r.rs.nguoiLV : ((r.goc && r.goc.nguoiLV) || 0);
-const TACH = {lopNT: "Lớp nhà trẻ", lopMG: "Lớp mẫu giáo", lopTH: "Lớp tiểu học", lopTHCS: "Lớp THCS"};
+/* ---------------- XÃ: trường học (mẫu kê khai TT 100/2026) ---------------- */
+const LOAI_ORDER = ["MN", "TH", "THCS", "THTHCS"];
+const TT = { // cột theo vai trò, dùng cho tổng hợp
+  lop: {MN: ["G", "H", "I", "J", "K", "L"], TH: ["H", "I", "J"], THCS: ["H", "I"], THTHCS: ["H", "I", "J", "K", "L"]},
+  hs: {TH: "K", THCS: "J", THTHCS: "M"},
+  giao: {MN: "S", TH: "P", THCS: "O", THTHCS: "R"}, comat: {MN: "T", TH: "Q", THCS: "P", THTHCS: "S"}, hd: {MN: "U", TH: "R", THCS: "Q", THTHCS: "T"}
+};
+const kkSum = (rs, cols) => rs.reduce((a, r) => a + cols.reduce((b, c) => b + ((r.kk || {})[c] || 0), 0), 0);
+const colOf = (r, map) => map[r.loai] ? ((r.kk || {})[map[r.loai]] ?? null) : null;
+function truongBlk(r, i){
+  const sc = R.KK[r.loai], b = "tr-" + r.id, g = r.goc || {}, isNew = !r.goc;
+  const tam = new Set(r.daRS ? [] : (r.tam || []));
+  let grp = null, html = "";
+  sc.cols.forEach(([c, l, gName, t, note]) => {
+    if (gName !== grp){ grp = gName; html += `<div class="w2" style="grid-column:1/-1;margin-top:6px"><b class="mut" style="color:var(--red)">${esc(gName || "")}</b></div>`; }
+    const v = (r.kk || {})[c], lab = `(${c}) ${l}`;
+    const changed = !isNew && g[c] !== undefined && String(g[c] ?? "") !== String(v ?? "");
+    const hint = (note ? `<div class="hint">${esc(note)}</div>` : "") + (changed ? `<div class="hint chg">Đầu kỳ: ${esc(g[c] ?? "trống")}</div>` : "")
+      + (tam.has(c) ? `<div class="hint" style="color:#B91C1C;font-weight:600">Số liệu tạm tính – cần kiểm tra</div>` : "");
+    const cls = tam.has(c) ? "tamcell" : "";
+    if (t === "calc") html += `<div><label class="f">${esc(lab)}</label><div class="calc" data-calc="${esc(b)}">${R.tongDiem(r) ?? ""}</div><div class="hint">Tự cộng: 1 trường chính + phân hiệu + điểm lẻ</div></div>`;
+    else if (t === "ck") html += `<div class="${cls}">${fld(b, [c, lab, "sel", "", ["", "C", "K"]], v, hint)}</div>`;
+    else if (t === "sel") html += `<div class="${cls}">${fld(b, [c, lab, "sel", "", ["", ...R.LOAI_HINH]], v, hint)}</div>`;
+    else html += `<div class="${cls}">${fld(b, [c, lab, "int"], v, hint)}</div>`;
+  });
+  return `<div class="blk" id="blk-${esc(b)}"><h4>${i + 1}. ${isNew ? "Trường mới" : esc(r.ten)} <span class="tag t-mis">${esc(R.LOAI_TEN[r.loai])}</span>
+      ${r.daRS ? `<span class="tag t-ok">Đã rà soát</span>` : `<span class="tag t-warn">Chưa rà soát</span>`}<span class="sp"></span>
+      ${isNew ? `<button class="btn s d" data-deltr="${esc(r.id)}" type="button">Xóa trường này</button>` : `<button class="btn s" data-keep="${esc(r.id)}" type="button">Giữ nguyên số liệu đầu kỳ</button>`}</h4>
+    ${r.cu ? `<p class="mut">Đã chép số liệu xã nhập lúc ${fmtT(r.cu.capNhat)} (phân hiệu, điểm trường, số học sinh, số người làm việc) vào mẫu mới.</p>` : ""}
+    <div class="grid">${isNew ? fld(b, ["ten", "Tên trường *", "text", "w2"], r.ten) : ""}${html}
+      ${fld(b, ["ghiChu", "Ghi chú (sáp nhập, giải thể, đổi tên, giải trình số liệu…)", "area", "w2"], r.ghiChu)}
+      ${fld(b, ["daRS", "Đã rà soát, số liệu của trường này chính xác", "chk", "w2"], r.daRS)}</div></div>`;
+}
 function vTruong(xa){
   let list = clone(IX.truongXa[xa] || []);
-  const blk = (r, i) => {
-    const g = r.goc || {}, s = r.rs || {}, tach = R.loaiTach(r.ten), b = "tr-" + r.id;
-    const hint = k => {
-      if (!r.goc) return `<div class="hint">Trường mới</div>`;
-      const o = g[k] ?? 0, v = s[k], ch = v !== null && v !== undefined && v !== o;
-      return `<div class="hint ${ch ? "chg" : ""}">${k === "nguoiLV" ? "Được giao theo NQ 68" : "Ngày 16/10"}: ${fmtN(o)}${ch ? " → chênh " + (v - o > 0 ? "+" : "") + fmtN(v - o) : ""}</div>`;
-    };
-    return `<div class="blk" id="blk-${esc(b)}"><h4>${i + 1}. ${r.goc ? esc(r.ten) : ""}<span class="sp"></span>
-      ${r.goc ? `<button class="btn s" data-copy="${esc(r.id)}" type="button">Giữ nguyên số liệu 16/10</button>` : `<button class="btn s d" data-deltr="${esc(r.id)}" type="button">Xóa trường này</button>`}</h4>
-      <div class="grid">
-      ${r.goc ? "" : fld(b, ["ten", "Tên trường *", "text", "w2"], r.ten)}
-      ${TF.map(([k, l]) => fld(b, [k, l, "int"], s[k], hint(k))).join("")}
-      ${tach ? tach.map(k => fld(b, [k, TACH[k], "int"], s[k])).join("") : ""}
-      ${fld(b, ["ghiChu", "Ghi chú (sáp nhập, giải thể, đổi tên…)", "text", "w2"], r.ghiChu)}
-      </div></div>`;
-  };
   const st = xaStats(xa);
   $("#main").innerHTML = `<div id="err"></div>
-  <div class="card"><h2>Rà soát trường, lớp, học sinh</h2>
-    <p class="mut">Đã rà soát ${st.trDone}/${st.tr} trường. Nhập số liệu hiện tại; dưới mỗi ô là số liệu tổng hợp ngày 16/10/2026 để đối chiếu. Số liệu không thay đổi thì bấm “Giữ nguyên số liệu 16/10”. Trường mầm non, liên cấp nhập thêm số lớp tách (tổng phải bằng số lớp).</p>
+  <div class="card"><h2>Rà soát trường học – mẫu kê khai TT 100/2026</h2>
+    <p>Đã rà soát <b>${st.trDone}/${st.tr}</b> trường. Số liệu đang hiện là số liệu tổng hợp ngày 16/10/2026 (Phụ lục III); xã, phường kiểm tra và sửa cho đúng năm học 2026-2027.</p>
+    <p class="mut">Ô viền đỏ nhạt là số liệu tạm tính (file nguồn chưa tách lớp), cần nhập lại. Không có thì ghi 0; cột bán trú ghi C (có) hoặc K (không). Kiểm tra xong từng trường thì đánh dấu “Đã rà soát” rồi bấm Lưu.</p>
     <div id="trs"></div>
-    <button class="btn" id="addTr" type="button">+ Thêm trường</button></div>
+    <div class="bar"><select id="newLoai" style="max-width:240px">${LOAI_ORDER.map(L => `<option value="${L}">${esc(R.LOAI_TEN[L])}</option>`).join("")}</select><button class="btn" id="addTr" type="button">+ Thêm trường chưa có trong danh sách</button></div></div>
   <div class="savebar"><span class="sp"></span><span class="mut" id="dirty"></span><button class="btn p" id="saveBtn">Lưu số liệu trường</button></div>`;
-  const keepInputs = () => { list = list.map(r => document.querySelector(`[data-b="tr-${CSS.escape(r.id)}"]`) ? merge(r, collect("tr-" + r.id)) : r); };
-  const merge = (r, o) => { const n = clone(r); n.rs = n.rs || {}; for (const k in o){ if (k === "ten" || k === "ghiChu") n[k] = o[k]; else n.rs[k] = R.blank(o[k]) ? null : (isNaN(R.toInt(o[k])) ? o[k] : R.toInt(o[k])); } return n; };
+  const read = r => { const el = document.querySelector(`[data-b="tr-${CSS.escape(r.id)}"]`); if (!el) return r;
+    const o = collect("tr-" + r.id), n = clone(r); n.kk = Object.assign({}, n.kk);
+    for (const k in o){ if (k === "ten" || k === "ghiChu" || k === "daRS") n[k] = o[k]; else n.kk[k] = o[k]; }
+    return n; };
+  const keepInputs = () => { list = list.map(read); };
   const draw = () => {
-    $("#trs").innerHTML = list.map(blk).join("") || `<p class="mut">Chưa có trường nào.</p>`;
-    document.querySelectorAll("#trs [data-b]").forEach(el => el.oninput = () => { DIRTY = true; $("#dirty").textContent = "Có thay đổi chưa lưu"; el.classList.remove("bad"); });
-    document.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => {
-      const r = list.find(x => x.id === b.dataset.copy); const g = r.goc || {};
-      TF.forEach(([k]) => { document.querySelector(`[data-b="tr-${CSS.escape(r.id)}"][data-f="${k}"]`).value = g[k] ?? 0; }); DIRTY = true;
+    let i = 0;
+    $("#trs").innerHTML = LOAI_ORDER.filter(L => list.some(r => r.loai === L)).map(L => `<h3 style="margin:16px 0 8px">${esc(R.KK[L].title.replace(/^KÊ KHAI VÀ TÍNH ĐỊNH MỨC SỐ LƯỢNG NGƯỜI LÀM VIỆC – /, ""))}</h3>`
+      + list.filter(r => r.loai === L).map(r => truongBlk(r, i++)).join("")).join("") || `<p class="mut">Chưa có trường nào.</p>`;
+    document.querySelectorAll("#trs [data-b]").forEach(el => el.oninput = el.onchange = () => {
+      DIRTY = true; $("#dirty").textContent = "Có thay đổi chưa lưu"; el.classList.remove("bad");
+      const r = list.find(x => "tr-" + x.id === el.dataset.b), c = document.querySelector(`[data-calc="${CSS.escape(el.dataset.b)}"]`);
+      if (r && c){ const n = read(r); n.kk = Object.fromEntries(Object.entries(n.kk).map(([k, v]) => [k, R.toInt(v)])); c.textContent = R.tongDiem(n); }
     });
-    document.querySelectorAll("[data-deltr]").forEach(b => b.onclick = async () => { if (!(await ask("Xóa trường này?", "Xóa"))) return; keepInputs(); list = list.filter(x => x.id !== b.dataset.deltr); DIRTY = true; draw(); });
+    document.querySelectorAll("[data-keep]").forEach(bt => bt.onclick = () => {
+      const r = list.find(x => x.id === bt.dataset.keep), g = r.goc || {};
+      R.KK[r.loai].cols.forEach(([c, , , t]) => { const el = document.querySelector(`[data-b="tr-${CSS.escape(r.id)}"][data-f="${c}"]`); if (el && t !== "calc") el.value = g[c] ?? ""; });
+      DIRTY = true; toast("Đã điền lại số liệu đầu kỳ, kiểm tra rồi bấm Lưu");
+    });
+    document.querySelectorAll("[data-deltr]").forEach(bt => bt.onclick = async () => { if (!(await ask("Xóa trường này?", "Xóa"))) return; keepInputs(); list = list.filter(x => x.id !== bt.dataset.deltr); DIRTY = true; draw(); });
   };
   draw();
-  $("#addTr").onclick = () => { keepInputs(); list.push({id: xa.slice(3).toLowerCase() + "-s" + uid(), xa, ten: "", stt: list.reduce((m, x) => Math.max(m, x.stt || 0), 0) + 1, goc: null, rs: {}}); DIRTY = true; draw(); };
+  $("#addTr").onclick = () => { keepInputs(); list.push({id: xa.slice(3).toLowerCase() + "-" + uid(), xa, loai: $("#newLoai").value, ten: "", stt: list.reduce((m, x) => Math.max(m, x.stt || 0), 0) + 1, goc: null, tam: [], kk: {}, daRS: false}); DIRTY = true; draw(); };
   $("#saveBtn").onclick = async () => {
     keepInputs();
     const ops = [], meta = [], old = Object.fromEntries((IX.truongXa[xa] || []).map(r => [r.id, r]));
-    const nz = rs => JSON.stringify(Object.entries(rs || {}).filter(([, v]) => v !== null && v !== undefined && v !== "").sort());
-    list.forEach((r, i) => {
-      const o = old[r.id];
-      if (!o || nz(o.rs) !== nz(r.rs) || o.ten !== r.ten || (o.ghiChu || "") !== (r.ghiChu || "")){ ops.push({coll: "truong", type: "put", rec: r}); meta.push({blk: "tr-" + r.id, lbl: (i + 1) + ". " + (r.ten || "Trường mới")}); }
-    });
+    const sig = r => JSON.stringify([r.ten, r.ghiChu || "", !!r.daRS, Object.keys(r.kk || {}).sort().map(k => [k, R.blank(r.kk[k]) ? null : String(r.kk[k])])]);
+    list.forEach((r, i) => { if (!old[r.id] || sig(old[r.id]) !== sig(r)){ ops.push({coll: "truong", type: "put", rec: r}); meta.push({blk: "tr-" + r.id, lbl: r.ten || "Trường mới"}); } });
     Object.keys(old).forEach(id => { if (!list.some(r => r.id === id)){ ops.push({coll: "truong", type: "del", rec: {id, xa}}); meta.push({lbl: old[id].ten}); } });
     if (!ops.length){ toast("Không có thay đổi"); return; }
     $("#saveBtn").disabled = true;
@@ -749,8 +772,8 @@ function vXuat(xa){
       ${fld("tt", ["hoanThanh", "Xác nhận đã nhập xong, số liệu chính xác", "chk", "w2"], tt.hoanThanh)}
     </div><div style="margin-top:12px"><button class="btn p" id="saveTT">Lưu</button> ${tt.capNhat ? `<span class="mut">Lưu lúc ${fmtT(tt.capNhat)}</span>` : ""}</div></div>
   <div class="card"><h2>Xuất phụ lục (Excel)</h2>
-    <p class="mut">File gồm Phụ lục I, II, III và rà soát trường học theo đúng mẫu, để in, ký và gửi kèm công văn.</p>
-    <button class="btn" id="xlsx">Tải file Excel của ${esc(IX.xa[xa].ten)}</button></div>`;
+    <p class="mut">Phụ lục I, II, III bầu thôn, TDP và file rà soát trường học theo đúng mẫu kê khai TT 100/2026, để in, ký và gửi kèm công văn.</p>
+    <button class="btn" id="xlsx">Tải phụ lục bầu thôn, TDP (PL I–III)</button> <button class="btn" id="tt100">Tải file rà soát trường học (mẫu TT 100)</button></div>`;
   $("#saveTT").onclick = async () => {
     const o = collect("tt");
     if (o.hoanThanh && miss.length && !(await ask(`Còn ${miss.length} thôn, tổ dân phố chưa nhập xong. Vẫn xác nhận hoàn thành?`))) return;
@@ -758,6 +781,7 @@ function vXuat(xa){
     if (j.ok) render(); else showErr(j, [{blk: "tt", lbl: "Người lập biểu"}]);
   };
   $("#xlsx").onclick = () => exportXlsx([xa]);
+  $("#tt100").onclick = () => exportTT100([xa]);
 }
 
 /* ---------------- SỞ: tiến độ ---------------- */
@@ -831,27 +855,30 @@ function vTongHop(){
 
 /* ---------------- SỞ: trường học ---------------- */
 function vTruongTH(){
-  const K = ["phanHieu", "diemTruong", "soLop", "soHS"];
-  const agg = ma => { const tr = IX.truongXa[ma] || [], o = {n: tr.length, done: 0, g: {}, s: {}, lv: 0, lvg: 0};
-    K.forEach(k => { o.g[k] = 0; o.s[k] = 0; });
-    tr.forEach(r => { const d = daRS(r); if (d) o.done++; o.lv += lvOf(r); o.lvg += (r.goc && r.goc.nguoiLV) || 0;
-      K.forEach(k => { o.g[k] += (r.goc && r.goc[k]) || 0; o.s[k] += d ? (r.rs[k] ?? 0) : ((r.goc && r.goc[k]) || 0); }); });
-    return o; };
-  const rows = S.dm.xa.map(x => Object.assign({x}, agg(x.ma)));
-  const diff = (a, b) => a === b ? "" : `<div class="hint chg">${b - a > 0 ? "+" : ""}${fmtN(b - a)}</div>`;
+  const rows = S.dm.xa.map(x => { const tr = IX.truongXa[x.ma] || [];
+    const sumMap = m => tr.reduce((a, r) => a + (colOf(r, m) || 0), 0);
+    return {x, n: tr.length, done: tr.filter(daRS).length, lop: tr.reduce((a, r) => a + kkSum([r], TT.lop[r.loai] || []), 0),
+      hs: sumMap(TT.hs), giao: sumMap(TT.giao), comat: sumMap(TT.comat), hd: sumMap(TT.hd), tam: tr.filter(r => !r.daRS && (r.tam || []).length).length}; });
+  const tot = k => rows.reduce((a, r) => a + r[k], 0);
   const odd = [];
-  S.data.truong.forEach(r => { const s = r.rs || {};
-    if (s.soLop > 0 && s.soHS !== null && (s.soHS / s.soLop > 45 || s.soHS / s.soLop < 5)) odd.push([r, `Bình quân ${(s.soHS / s.soLop).toFixed(1).replace(".", ",")} học sinh/lớp`]);
-    const g = r.goc || {}; if (s.soHS !== null && g.soHS > 0 && Math.abs(s.soHS - g.soHS) / g.soHS > 0.2) odd.push([r, `Số học sinh thay đổi ${fmtN(s.soHS - g.soHS)} (${fmtP((s.soHS - g.soHS) / g.soHS)}) so với 16/10`]);
-    const t = R.loaiTach(r.ten); if (t && s.soLop > 0 && s[t[0]] === null && s[t[1]] === null) odd.push([r, "Chưa tách số lớp (nhà trẻ/mẫu giáo hoặc tiểu học/THCS)"]); });
-  $("#main").innerHTML = `<div class="card"><h2>Rà soát trường, lớp, học sinh</h2>
-  <p class="mut">Cột “Rà soát” lấy số liệu xã đã nhập; trường chưa rà soát tạm lấy số liệu ngày 16/10/2026. Số nhỏ màu vàng là chênh lệch.</p>
-  <div class="tw"><table><thead><tr><th>Xã, phường</th><th>Đã rà soát</th><th class="n">Phân hiệu</th><th class="n">Điểm trường</th><th class="n">Số lớp</th><th class="n">Số học sinh</th><th class="n">Người LV được giao</th></tr></thead><tbody>
-  ${rows.map(r => `<tr><td><a href="#xa/${r.x.ma}/truong">${esc(r.x.ten)}</a></td><td>${r.done}/${r.n} ${prog(r.done, r.n)}</td>${K.map(k => `<td class="n">${fmtN(r.s[k])}${diff(r.g[k], r.s[k])}</td>`).join("")}<td class="n">${fmtN(r.lv)}${diff(r.lvg, r.lv)}</td></tr>`).join("")}
-  <tr class="tot"><td>Tổng</td><td>${rows.reduce((a, r) => a + r.done, 0)}/${rows.reduce((a, r) => a + r.n, 0)}</td>${K.map(k => `<td class="n">${fmtN(rows.reduce((a, r) => a + r.s[k], 0))}${diff(rows.reduce((a, r) => a + r.g[k], 0), rows.reduce((a, r) => a + r.s[k], 0))}</td>`).join("")}<td class="n">${fmtN(rows.reduce((a, r) => a + r.lv, 0))}${diff(rows.reduce((a, r) => a + r.lvg, 0), rows.reduce((a, r) => a + r.lv, 0))}</td></tr>
-  </tbody></table></div></div>
+  S.data.truong.forEach(r => {
+    const k = r.kk || {}, lop = kkSum([r], TT.lop[r.loai] || []), hs = colOf(r, TT.hs), giao = colOf(r, TT.giao), cm = colOf(r, TT.comat);
+    if (!r.daRS && (r.tam || []).length) odd.push([r, "Còn số liệu tạm tính (cột " + r.tam.join(", ") + "), chưa xác nhận rà soát"]);
+    if (hs != null && lop > 0 && (hs / lop > 45 || hs / lop < 5)) odd.push([r, `Bình quân ${(hs / lop).toFixed(1).replace(".", ",")} học sinh/lớp`]);
+    if (hs > 0 && lop === 0) odd.push([r, "Có học sinh nhưng số lớp bằng 0"]);
+    if (giao != null && cm != null && cm > giao) odd.push([r, `Viên chức có mặt (${cm}) nhiều hơn số được giao (${giao})`]);
+  });
+  $("#main").innerHTML = `<div class="kpis"><div class="kpi"><b>${tot("done")}/${tot("n")}</b>trường đã rà soát</div><div class="kpi"><b>${fmtN(tot("lop"))}</b>nhóm, lớp</div>
+    <div class="kpi"><b>${fmtN(tot("hs"))}</b>học sinh phổ thông</div><div class="kpi"><b>${fmtN(tot("giao"))}</b>người làm việc được giao</div><div class="kpi"><b>${fmtN(tot("comat"))}</b>viên chức có mặt</div></div>
+  <div class="card"><h2>Rà soát trường học theo mẫu TT 100/2026</h2>
+  <div class="tw"><table><thead><tr><th>Xã, phường</th><th>Đã rà soát</th><th class="n">Nhóm, lớp</th><th class="n">Học sinh (TH, THCS)</th><th class="n">Được giao 2026</th><th class="n">VC có mặt</th><th class="n">HĐ NĐ 111/235</th><th class="n">Còn số tạm tính</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td><a href="#xa/${r.x.ma}/truong">${esc(r.x.ten)}</a></td><td>${r.done}/${r.n} ${prog(r.done, r.n)}</td><td class="n">${fmtN(r.lop)}</td><td class="n">${fmtN(r.hs)}</td><td class="n">${fmtN(r.giao)}</td><td class="n">${fmtN(r.comat)}</td><td class="n">${fmtN(r.hd)}</td><td class="n">${r.tam || ""}</td></tr>`).join("")}
+  <tr class="tot"><td>Tổng</td><td>${tot("done")}/${tot("n")}</td><td class="n">${fmtN(tot("lop"))}</td><td class="n">${fmtN(tot("hs"))}</td><td class="n">${fmtN(tot("giao"))}</td><td class="n">${fmtN(tot("comat"))}</td><td class="n">${fmtN(tot("hd"))}</td><td class="n">${tot("tam")}</td></tr>
+  </tbody></table></div>
+  <div class="bar" style="margin-top:12px"><button class="btn p" id="tt100All">Tải file rà soát trường học (mẫu TT 100) – 10 xã, phường</button></div></div>
   <div class="card"><h2>Cần kiểm tra lại (${odd.length})</h2>${odd.length ? `<div class="tw"><table><thead><tr><th>Xã, phường</th><th>Trường</th><th>Vấn đề</th></tr></thead><tbody>
   ${odd.map(([r, m]) => `<tr><td>${esc(IX.xa[r.xa].ten)}</td><td><a href="#xa/${r.xa}/truong">${esc(r.ten)}</a></td><td>${esc(m)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="mut">Không có.</p>`}</div>`;
+  $("#tt100All").onclick = () => exportTT100(S.dm.xa.map(x => x.ma));
 }
 
 /* ---------------- SỞ: link các xã ---------------- */
@@ -877,6 +904,48 @@ async function vLinks(){
     });
   };
   try { const j = await apiPost({action: "keys"}); if (j.ok) show(j.keys); else $("#kl").textContent = j.error; } catch (e){ $("#kl").textContent = e.message; }
+}
+
+/* ---------------- Xuất file rà soát trường học theo đúng file mẫu TT 100 ---------------- */
+async function exportTT100(xas){
+  try { await loadExcelJS(); } catch (e){ toast(e.message, 1); return; }
+  const base = MAPS.replace(/maps\/$/, "");
+  let buf;
+  try { const r = await fetch(base + "mau/mau_ra_soat_truong_tt100.xlsx"); if (!r.ok) throw new Error(r.status); buf = await r.arrayBuffer(); }
+  catch (e){ toast("Không tải được file mẫu (" + e.message + ")", 1); return; }
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
+  const now = new Date().toLocaleDateString("vi-VN");
+  let nTam = 0, nDone = 0, nAll = 0;
+  LOAI_ORDER.forEach(L => {
+    const sc = R.KK[L], ws = wb.getWorksheet(sc.sheet); if (!ws) return;
+    const list = xas.flatMap(ma => (IX.truongXa[ma] || []).filter(r => r.loai === L));
+    const kr = R.KR[L];
+    sc.cols.forEach(([c, , , , note]) => { if (note) ws.getCell(c + "5").note = note; });
+    list.forEach((t, i) => {
+      const row = 8 + i;
+      ws.getCell("A" + row).value = i + 1; ws.getCell("B" + row).value = IX.xa[t.xa].ten; ws.getCell("C" + row).value = t.ten;
+      sc.cols.forEach(([c, , , ty]) => {
+        const cell = ws.getCell(c + row);
+        if (ty === "calc") cell.value = {formula: `IF(C${row}="","",1+N(${kr.ph}${row})+N(${kr.le}${row}))`, result: R.tongDiem(t)};
+        else { const v = (t.kk || {})[c]; cell.value = v === null || v === undefined || v === "" ? null : v;
+          // gán kiểu mới (ExcelJS dùng chung đối tượng kiểu giữa các ô)
+          if (!t.daRS && (t.tam || []).includes(c)){ cell.style = Object.assign({}, cell.style, {fill: {type: "pattern", pattern: "solid", fgColor: {argb: "FFFFC7CE"}}}); nTam++; } }
+      });
+      nAll++; if (t.daRS) nDone++;
+    });
+    ws.getCell("A3").value = `Số liệu xã, phường rà soát trên CSDL thôn, TDP và trường học (${xas.length === 1 ? IX.xa[xas[0]].ten : xas.length + " xã, phường"}), xuất ngày ${now}. `
+      + `Ô tô ĐỎ NHẠT: số liệu tạm tính, trường chưa được xã xác nhận đã rà soát. Quy ước: lớp TH mặc định 2 buổi/ngày; lớp THCS tạm 1 buổi; trường nội trú, bán trú dân tộc học 2 buổi.`;
+  });
+  const out = await wb.xlsx.writeBuffer();
+  const name = xas.length === 1 ? "Ra soat truong TT100 - " + IX.xa[xas[0]].ten.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D") + ".xlsx" : "Ra soat truong TT100 - 10 xa.xlsx";
+  await saveBlob(new Blob([out], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), name);
+  toast(`Đã tạo ${name}: ${nDone}/${nAll} trường đã rà soát`);
+}
+async function saveBlob(blob, name){
+  const dl = window.claude && window.claude.use ? await window.claude.use("downloads").catch(() => null) : null;
+  if (dl){ try { await dl.save({filename: name, data: blob}); } catch (e){ if (e && e.code !== "declined") toast("Không tải được file: " + (e.message || e.code), 1); } return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
 }
 
 /* =====================================================================
@@ -982,29 +1051,6 @@ async function exportXlsx(xas){
   if (r === 9){ dataRow(ws, r, ["", "Không có", "", "", "", "", ""]); r++; }
   footnotes(ws, r + 1, 7, ["(1) Ghi: “Chưa tổ chức bầu”, “Bầu lại”, “Phát phiếu lấy ý kiến chưa đạt”, “Lâm thời”, “Điều chỉnh nhiệm kỳ”.",
     "(2) Điều chỉnh nhiệm kỳ: ghi “rút ngắn” hoặc “kéo dài” kèm số tháng; trường hợp trên 06 tháng nêu căn cứ xác định thời điểm kết thúc nhiệm kỳ, lý do và đề xuất. Thời gian lâm thời không quá 06 tháng kể từ ngày có quyết định chỉ định."]);
-
-  // ---- Trường
-  ws = wb.addWorksheet("Truong lop hoc sinh");
-  sheetHead(ws, 12, "RÀ SOÁT", "SỐ PHÂN HIỆU, ĐIỂM TRƯỜNG, SỐ LỚP, SỐ HỌC SINH CỦA CÁC TRƯỜNG CÔNG LẬP THUỘC UBND CẤP XÃ", xaLabel, "Số liệu rà soát; cột (8)–(9) đối chiếu ngày 16/10/2026",
-    [5, 36, 10, 10, 9, 11, 10, 9, 11, 22, 12, 22]);
-  headerRows(ws, ["TT", "Tên đơn vị sự nghiệp giáo dục và đào tạo công lập", "Số phân hiệu", "Số điểm trường", "Số lớp", "Số học sinh", "Số lượng người làm việc được giao", "Số lớp (16/10)", "Số học sinh (16/10)", "Số lớp tách", "Chênh lệch số học sinh", "Ghi chú"],
-    ["(1)", "(2)", "(3)", "(4)", "(5)", "(6)", "(7)", "(8)", "(9)", "(10)", "(11)", "(12)"]);
-  r = 9;
-  const tot = {a: 0, b: 0, c: 0, d: 0, e: 0, f: 0, g: 0};
-  for (const ma of xas){
-    const tr = IX.truongXa[ma] || [];
-    const done = tr.filter(daRS), s = k => done.length ? done.reduce((a, x) => a + (x.rs[k] ?? 0), 0) : "";
-    { dataRow(ws, r, ["", IX.xa[ma].ten, s("phanHieu"), s("diemTruong"), s("soLop"), s("soHS"), done.length ? done.reduce((a, x) => a + (x.rs.nguoiLV ?? ((x.goc && x.goc.nguoiLV) || 0)), 0) : "",
-      tr.reduce((a, x) => a + ((x.goc && x.goc.soLop) || 0), 0), tr.reduce((a, x) => a + ((x.goc && x.goc.soHS) || 0), 0), "", "", ""], {bold: true, fill: "FFEEF2F8"}); r++; }
-    tr.forEach((x, i) => {
-      const g = x.goc || {}, v = x.rs || {}, t = R.loaiTach(x.ten);
-      const tach = t && (v[t[0]] != null || v[t[1]] != null) ? `${TACH[t[0]]}: ${v[t[0]] ?? 0}; ${TACH[t[1]]}: ${v[t[1]] ?? 0}` : "";
-      dataRow(ws, r, [i + 1, x.ten, v.phanHieu, v.diemTruong, v.soLop, v.soHS, x.rs && x.rs.nguoiLV != null ? x.rs.nguoiLV : (daRS(x) ? g.nguoiLV : ""), g.soLop, g.soHS, tach, v.soHS != null && x.goc ? v.soHS - (g.soHS || 0) : "", x.ghiChu], {center: [0]});
-      r++;
-    });
-  }
-  footnotes(ws, r + 1, 12, ["- Cột (3)–(6): số liệu xã, phường rà soát; ô trống là trường chưa rà soát; dòng xã, phường cộng các trường đã rà soát. Cột (7): số người làm việc được giao do xã, phường rà soát (đối chiếu Nghị quyết số 68/NQ-HĐND ngày 06/10/2026 của HĐND thành phố).",
-    "- Cột (10): trường mầm non tách số lớp nhà trẻ/mẫu giáo; trường liên cấp tách số lớp tiểu học/THCS."]);
 
   // ---- chữ ký (bản của xã)
   if (!many){

@@ -27,7 +27,11 @@ function dataFile_() {
   P.setProperty('FILE_ID', f.getId());
   return f;
 }
-function readDb_() { return JSON.parse(dataFile_().getBlob().getDataAsString('UTF-8')); }
+function readDb_() {
+  var db = JSON.parse(dataFile_().getBlob().getDataAsString('UTF-8'));
+  if (Core.migrate(db, SEED)) writeDb_(db);   // chuyển phần trường học sang mẫu TT 100 (một lần)
+  return db;
+}
 function writeDb_(db) {
   var content = JSON.stringify(db);
   dataFile_().setContent(content);
@@ -150,16 +154,18 @@ function xuatSheet_() {
       .concat(db.data.pl3.slice().sort(ord).map(function (r) {
         return [xaTen[r.xa], (thon[r.thon] || {}).ten, r.tinhTrang, r.nguyenNhan, r.lamThoi, r.duKien, r.deXuat, r.capNhat];
       })),
-    'Trường – rà soát': [['Xã, phường', 'Tên trường', 'Phân hiệu (gốc)', 'Điểm trường (gốc)', 'Số lớp (gốc)', 'Số HS (gốc)', 'Người LV được giao',
-      'Phân hiệu (rà soát)', 'Điểm trường (rà soát)', 'Số lớp (rà soát)', 'Số HS (rà soát)', 'Người LV (rà soát)', 'Lớp nhà trẻ', 'Lớp mẫu giáo', 'Lớp tiểu học', 'Lớp THCS', 'Ghi chú', 'Cập nhật']]
-      .concat(db.data.truong.slice().sort(ord).map(function (r) {
-        var g = r.goc || {}, s = r.rs || {};
-        return [xaTen[r.xa], r.ten, g.phanHieu, g.diemTruong, g.soLop, g.soHS, g.nguoiLV, s.phanHieu, s.diemTruong, s.soLop, s.soHS, s.nguoiLV, s.lopNT, s.lopMG, s.lopTH, s.lopTHCS, r.ghiChu, r.capNhat];
-      })),
     'Thôn, TDP': [['Xã, phường', 'STT', 'Thôn, TDP', 'Quy mô hộ GĐ', 'Tổng số đại diện hộ GĐ']]
       .concat(db.data.thon.slice().sort(function (a, b) { return ord({ xa: a.xa, thon: a.id }, { xa: b.xa, thon: b.id }); })
         .map(function (t) { return [xaTen[t.xa], t.stt, t.ten, t.soHo, t.soDaiDien]; }))
   };
+  Object.keys(R.KK).forEach(function (L) {   // mỗi loại trường một tab, cột theo mẫu TT 100
+    var sc = R.KK[L];
+    tabs['Trường ' + sc.sheet] = [['Xã, phường', 'Tên trường'].concat(sc.cols.map(function (c) { return '(' + c[0] + ') ' + c[1]; }), ['Đã rà soát', 'Ghi chú', 'Cập nhật'])]
+      .concat(db.data.truong.filter(function (r) { return r.loai === L; }).sort(ord).map(function (r) {
+        return [xaTen[r.xa], r.ten].concat(sc.cols.map(function (c) { return c[3] === 'calc' ? R.tongDiem(r) : r.kk[c[0]]; }), [r.daRS ? 'x' : '', r.ghiChu, r.capNhat]);
+      }));
+  });
+  ['Trường – rà soát'].forEach(function (n) { var old = ss.getSheetByName(n); if (old) ss.deleteSheet(old); });
   Object.keys(tabs).forEach(function (name) {
     var rows = tabs[name].map(function (r) { return r.map(function (v) { return v === null || v === undefined ? '' : v; }); });
     var sh = ss.getSheetByName(name) || ss.insertSheet(name);

@@ -7,8 +7,40 @@ var Core = (function () {
     var db = { rev: 0, updated: new Date().toISOString(), dm: { xa: seed.xa }, data: {} };
     R.COLLS.forEach(function (c) { db.data[c] = []; });
     seed.thon.forEach(function (t) { db.data.thon.push(R.clean('thon', t)); });
-    seed.truong.forEach(function (t) { var r = R.clean('truong', t); r.rs = {}; db.data.truong.push(r); });
+    seedTruong(db, seed);
     return db;
+  }
+  // Danh sách trường theo mẫu TT 100: số liệu trong file mẫu là số đầu kỳ (goc), xã rà soát sửa trực tiếp (kk)
+  function seedTruong(db, seed) {
+    db.data.truong = seed.truong.map(function (t) {
+      var r = R.clean('truong', t); r.goc = JSON.parse(JSON.stringify(r.kk)); r.tam = t.tam || []; return r;
+    });
+    db.migr = db.migr || {}; db.migr.tt100 = 1;
+  }
+  /**
+   * Chuyển dữ liệu trường học kiểu cũ sang mẫu TT 100 (chạy một lần khi máy chủ đọc dữ liệu).
+   * Bản ghi cũ được cất nguyên vào db.truongCu; số liệu xã đã nhập (phân hiệu, điểm trường, số học sinh,
+   * số người làm việc) được chép sang trường trùng tên và ghi lại ở r.cu để xã đối chiếu.
+   */
+  function migrate(db, seed) {
+    if (db.migr && db.migr.tt100) return false;
+    var cu = db.data.truong || [];
+    db.truongCu = (db.truongCu || []).concat(cu);
+    seedTruong(db, seed);
+    var norm = function (s) { return String(s || '').toLowerCase().replace(/tiểu học/g, 'th').replace(/\s+/g, ' ').trim(); };
+    var MAP = { MN: { phanHieu: 'D', diemTruong: 'E', nguoiLV: 'S' }, TH: { phanHieu: 'E', diemTruong: 'F', soHS: 'K', nguoiLV: 'P' },
+      THCS: { phanHieu: 'E', diemTruong: 'F', soHS: 'J', nguoiLV: 'O' }, THTHCS: { phanHieu: 'E', diemTruong: 'F', soHS: 'M', nguoiLV: 'R' } };
+    cu.forEach(function (o) {
+      var rs = o.rs || {};
+      if (!Object.keys(rs).some(function (k) { return rs[k] !== null && rs[k] !== undefined; })) return;
+      var t = db.data.truong.filter(function (x) { return x.xa === o.xa && norm(x.ten) === norm(o.ten); })[0];
+      if (!t) return;
+      var m = MAP[t.loai];
+      Object.keys(m).forEach(function (k) { if (rs[k] !== null && rs[k] !== undefined) t.kk[m[k]] = rs[k]; });
+      t.cu = { rs: rs, capNhat: o.capNhat };
+      t.capNhat = o.capNhat; t.nguoi = o.nguoi;
+    });
+    return true;
   }
 
   // Phần dữ liệu một vai trò được xem: Sở xem tất cả, xã chỉ xem xã mình
@@ -46,15 +78,16 @@ var Core = (function () {
 
       if (op.type === 'del') {
         if (!old) return; // đã xóa rồi
-        if (op.coll === 'truong' && old.goc && role !== 'admin') return bad('Trường có trong danh sách gốc: không xóa, ghi chú "Đã sáp nhập/giải thể" nếu có thay đổi', old.ten);
+        if (op.coll === 'truong' && old.goc && role !== 'admin') return bad('Trường có trong danh sách gốc: không xóa; nếu đã sáp nhập, giải thể thì ghi vào ô Ghi chú', old.ten);
         todo.push({ op: op, idx: idx });
         return;
       }
       var rec = R.clean(op.coll, op.rec);
       rec.xa = useXa;
       if (op.coll === 'truong') {
-        // xã chỉ sửa số liệu rà soát, tên và ghi chú; số liệu gốc và người làm việc được giao giữ nguyên
-        rec.goc = old ? old.goc : (role === 'admin' ? op.rec.goc || null : null);
+        // số liệu đầu kỳ, ô tạm tính và số liệu cũ do máy chủ giữ; trường đã có thì không đổi loại
+        rec.goc = old ? old.goc : null; rec.tam = old ? old.tam : []; rec.cu = old ? old.cu : null;
+        if (old) rec.loai = old.loai;
       }
       var thon = null;
       if (op.coll === 'pl1' || op.coll === 'pl2' || op.coll === 'pl3') {
@@ -91,5 +124,5 @@ var Core = (function () {
     return { ok: true, errors: [] };
   }
 
-  return { emptyDb: emptyDb, view: view, apply: apply };
+  return { emptyDb: emptyDb, view: view, apply: apply, migrate: migrate };
 })();

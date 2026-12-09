@@ -29,6 +29,19 @@ var R = (function () {
   var TAI_CU = ['Tái cử', 'Mới'];
   var COLLS = ['thon', 'truong', 'pl1', 'pl2', 'pl3', 'ttxa'];
 
+  // Mẫu kê khai trường học theo TT 100/2026 (file Ra_soat_dia_phuong.xlsx): mỗi loại trường một sheet.
+  // cols: [cột Excel, tiêu đề, nhóm, kiểu (int | ck = C/K | sel = loại hình | calc = tự tính), ghi chú]
+  var KK = {"MN": {"sheet": "MN", "title": "KÊ KHAI VÀ TÍNH ĐỊNH MỨC SỐ LƯỢNG NGƯỜI LÀM VIỆC – CƠ SỞ GIÁO DỤC MẦM NON (TT 100/2026, Chương II)", "cols": [["D", "Số phân hiệu", "THÔNG TIN CHUNG", "int", "Nhập 0 nếu không có phân hiệu"], ["E", "Số điểm trường lẻ (KHÔNG tính trường chính và phân hiệu)", "THÔNG TIN CHUNG", "int", "Chỉ kê điểm trường lẻ; trường chính và phân hiệu đã tính riêng"], ["F", "Tổng số điểm trường (tự cộng: 1 trường chính + số phân hiệu + số điểm lẻ)", "THÔNG TIN CHUNG", "calc", "Tự tính – không nhập"], ["G", "Số nhóm 03–12 tháng", "NHÓM TRẺ", "int", ""], ["H", "Số nhóm 13–24 tháng", "NHÓM TRẺ", "int", ""], ["I", "Số nhóm 25–36 tháng", "NHÓM TRẺ", "int", ""], ["J", "Số lớp 3–4 tuổi", "LỚP MẪU GIÁO", "int", ""], ["K", "Số lớp 4–5 tuổi", "LỚP MẪU GIÁO", "int", ""], ["L", "Số lớp 5–6 tuổi", "LỚP MẪU GIÁO", "int", ""], ["M", "Số nhóm/lớp ở điểm trường chỉ có 01 nhóm/lớp không đủ trẻ", "LỚP MẪU GIÁO", "int", "Đ6 k5: mỗi nhóm/lớp này được 2,0 GV. KHÔNG kê nhóm/lớp này vào các cột số nhóm, số lớp ở trên"], ["N", "Trong đó: số nhóm/lớp ghép", "LỚP MẪU GIÁO", "int", "Chỉ để theo dõi"], ["O", "Có tổ chức cho trẻ học bán trú (C/K)", "ĐIỀU KIỆN KHÁC", "ck", "Đ7 k1b: điều kiện để trường có PH, ≥40 nhóm/lớp được 02 kế toán"], ["P", "Số trẻ ăn bán trú buổi trưa", "ĐIỀU KIỆN KHÁC", "int", ""], ["Q", "Số trẻ khuyết tật học hòa nhập", "ĐIỀU KIỆN KHÁC", "int", ""], ["R", "Số điểm (trường chính, phân hiệu) có trẻ KT hòa nhập", "ĐIỀU KIỆN KHÁC", "int", "Chỉ dùng khi trường có phân hiệu (Đ7 k2b)"], ["S", "Số lượng người làm việc được giao năm 2026 (viên chức)", "HIỆN TRẠNG", "int", "Theo QĐ giao SLNLV năm 2026 của UBND xã/phường"], ["T", "Số viên chức có mặt đến 01/12/2026", "HIỆN TRẠNG", "int", ""], ["U", "Số HĐ theo NĐ 111/NĐ 235 đang làm chuyên môn (GV, NV hỗ trợ)", "HIỆN TRẠNG", "int", "Không kể HĐ bảo vệ, phục vụ, cấp dưỡng theo khối lượng"]]}, "TH": {"sheet": "TH", "title": "KÊ KHAI VÀ TÍNH ĐỊNH MỨC SỐ LƯỢNG NGƯỜI LÀM VIỆC – TRƯỜNG TIỂU HỌC (TT 100/2026, Chương III)", "cols": [["D", "Loại hình trường", "THÔNG TIN CHUNG", "sel", "Chọn trong danh sách"], ["E", "Số phân hiệu", "THÔNG TIN CHUNG", "int", "Nhập 0 nếu không có phân hiệu"], ["F", "Số điểm trường lẻ (KHÔNG tính trường chính và phân hiệu)", "THÔNG TIN CHUNG", "int", "Chỉ kê điểm trường lẻ; trường chính và phân hiệu đã tính riêng"], ["G", "Tổng số điểm trường (tự cộng: 1 trường chính + số phân hiệu + số điểm lẻ)", "THÔNG TIN CHUNG", "calc", "Tự tính – không nhập"], ["H", "Số lớp học 2 buổi/ngày", "LỚP HỌC", "int", ""], ["I", "Số lớp học 1 buổi/ngày", "LỚP HỌC", "int", ""], ["J", "Số lớp dành cho người khuyết tật (lớp chuyên biệt, KHÔNG tính trong các cột lớp trên)", "LỚP HỌC", "int", "Đ3 k4: GV theo trường KT cấp TH (1,65/lớp); trường có lớp KT được cấp dưỡng (Đ11 k7)"], ["K", "Tổng số học sinh", "ĐIỀU KIỆN KHÁC", "int", ""], ["L", "Có tổ chức ăn, ở tập trung cho HS bán trú/nội trú (C/K)", "ĐIỀU KIỆN KHÁC", "ck", ""], ["M", "Số HS bán trú, nội trú", "ĐIỀU KIỆN KHÁC", "int", ""], ["N", "Số HS khuyết tật (học hòa nhập, hoặc HS của trường KT)", "ĐIỀU KIỆN KHÁC", "int", ""], ["O", "Số điểm (trường chính, phân hiệu) có HS KT hòa nhập", "ĐIỀU KIỆN KHÁC", "int", "Chỉ dùng khi trường có phân hiệu"], ["P", "Số lượng người làm việc được giao năm 2026 (viên chức)", "HIỆN TRẠNG", "int", "Theo QĐ giao SLNLV năm 2026 của UBND xã/phường"], ["Q", "Số viên chức có mặt đến 01/12/2026", "HIỆN TRẠNG", "int", ""], ["R", "Số HĐ theo NĐ 111/NĐ 235 đang làm chuyên môn (GV, NV hỗ trợ)", "HIỆN TRẠNG", "int", "Không kể HĐ bảo vệ, phục vụ, cấp dưỡng theo khối lượng"]]}, "THCS": {"sheet": "THCS", "title": "KÊ KHAI VÀ TÍNH ĐỊNH MỨC SỐ LƯỢNG NGƯỜI LÀM VIỆC – TRƯỜNG THCS (TT 100/2026, Chương IV)", "cols": [["D", "Loại hình trường", "THÔNG TIN CHUNG", "sel", "Chọn trong danh sách"], ["E", "Số phân hiệu", "THÔNG TIN CHUNG", "int", "Nhập 0 nếu không có phân hiệu"], ["F", "Số điểm trường lẻ (KHÔNG tính trường chính và phân hiệu)", "THÔNG TIN CHUNG", "int", "Chỉ kê điểm trường lẻ; trường chính và phân hiệu đã tính riêng"], ["G", "Tổng số điểm trường (tự cộng: 1 trường chính + số phân hiệu + số điểm lẻ)", "THÔNG TIN CHUNG", "calc", "Tự tính – không nhập"], ["H", "Số lớp", "LỚP HỌC", "int", ""], ["I", "Số lớp dành cho người khuyết tật (lớp chuyên biệt, KHÔNG tính trong các cột lớp trên)", "LỚP HỌC", "int", "Đ3 k4: GV theo trường KT cấp THCS (2,2/lớp); trường có lớp KT được cấp dưỡng (Đ15 k8)"], ["J", "Tổng số học sinh", "ĐIỀU KIỆN KHÁC", "int", ""], ["K", "Có tổ chức ăn, ở tập trung cho HS bán trú/nội trú (C/K)", "ĐIỀU KIỆN KHÁC", "ck", ""], ["L", "Số HS bán trú, nội trú (PTDTBT: số HS hưởng chính sách bán trú)", "ĐIỀU KIỆN KHÁC", "int", ""], ["M", "Số HS khuyết tật (học hòa nhập, hoặc HS của trường KT)", "ĐIỀU KIỆN KHÁC", "int", ""], ["N", "Số điểm (trường chính, phân hiệu) có HS KT hòa nhập", "ĐIỀU KIỆN KHÁC", "int", "Chỉ dùng khi trường có phân hiệu"], ["O", "Số lượng người làm việc được giao năm 2026 (viên chức)", "HIỆN TRẠNG", "int", "Theo QĐ giao SLNLV năm 2026 của UBND xã/phường"], ["P", "Số viên chức có mặt đến 01/12/2026", "HIỆN TRẠNG", "int", ""], ["Q", "Số HĐ theo NĐ 111/NĐ 235 đang làm chuyên môn (GV, NV hỗ trợ)", "HIỆN TRẠNG", "int", "Không kể HĐ bảo vệ, phục vụ, cấp dưỡng theo khối lượng"]]}, "THTHCS": {"sheet": "TH-THCS", "title": "KÊ KHAI VÀ TÍNH ĐỊNH MỨC SỐ LƯỢNG NGƯỜI LÀM VIỆC – TRƯỜNG TH&THCS (nhiều cấp học, TT 100/2026 Đ3 k5)", "cols": [["D", "Loại hình trường", "THÔNG TIN CHUNG", "sel", "Chọn trong danh sách"], ["E", "Số phân hiệu", "THÔNG TIN CHUNG", "int", "Nhập 0 nếu không có phân hiệu"], ["F", "Số điểm trường lẻ (KHÔNG tính trường chính và phân hiệu)", "THÔNG TIN CHUNG", "int", "Chỉ kê điểm trường lẻ; trường chính và phân hiệu đã tính riêng"], ["G", "Tổng số điểm trường (tự cộng: 1 trường chính + số phân hiệu + số điểm lẻ)", "THÔNG TIN CHUNG", "calc", "Tự tính – không nhập"], ["H", "Số lớp TH học 2 buổi/ngày", "LỚP HỌC", "int", ""], ["I", "Số lớp TH học 1 buổi/ngày", "LỚP HỌC", "int", ""], ["J", "Số lớp THCS", "LỚP HỌC", "int", ""], ["K", "Số lớp dành cho người KT cấp TH (không tính trong cột lớp TH)", "LỚP HỌC", "int", "Đ3 k4: 1,65 GV/lớp"], ["L", "Số lớp dành cho người KT cấp THCS (không tính trong cột lớp THCS)", "LỚP HỌC", "int", "Đ3 k4: 2,2 GV/lớp"], ["M", "Tổng số học sinh", "ĐIỀU KIỆN KHÁC", "int", ""], ["N", "Có tổ chức ăn, ở tập trung cho HS bán trú/nội trú (C/K)", "ĐIỀU KIỆN KHÁC", "ck", ""], ["O", "Số HS bán trú, nội trú (cả 2 cấp)", "ĐIỀU KIỆN KHÁC", "int", ""], ["P", "Số HS khuyết tật (học hòa nhập, hoặc HS của trường KT)", "ĐIỀU KIỆN KHÁC", "int", ""], ["Q", "Số điểm (trường chính, phân hiệu) có HS KT hòa nhập", "ĐIỀU KIỆN KHÁC", "int", "Chỉ dùng khi trường có phân hiệu"], ["R", "Số lượng người làm việc được giao năm 2026 (viên chức)", "HIỆN TRẠNG", "int", "Theo QĐ giao SLNLV năm 2026 của UBND xã/phường"], ["S", "Số viên chức có mặt đến 01/12/2026", "HIỆN TRẠNG", "int", ""], ["T", "Số HĐ theo NĐ 111/NĐ 235 đang làm chuyên môn (GV, NV hỗ trợ)", "HIỆN TRẠNG", "int", "Không kể HĐ bảo vệ, phục vụ, cấp dưỡng theo khối lượng"]]}};
+  var LOAI_HINH = ['Thường', 'PTDT bán trú', 'PTDT nội trú'];
+  var LOAI_TEN = { MN: 'Mầm non, mẫu giáo', TH: 'Tiểu học', THCS: 'Trung học cơ sở', THTHCS: 'TH và THCS' };
+  // cột theo vai trò trong từng loại: phân hiệu, điểm lẻ, tự cộng, có bán trú (C/K), số HS bán trú, HS khuyết tật, số điểm có HS KT, HĐ
+  var KR = {
+    MN: { ph: 'D', le: 'E', tong: 'F', ck: 'O', bt: 'P', kt: 'Q', ktd: 'R', ghep: ['M', 'N'], tuyChon: ['U'] },
+    TH: { ph: 'E', le: 'F', tong: 'G', ck: 'L', bt: 'M', kt: 'N', ktd: 'O', tuyChon: ['R'] },
+    THCS: { ph: 'E', le: 'F', tong: 'G', ck: 'K', bt: 'L', kt: 'M', ktd: 'N', tuyChon: ['Q'] },
+    THTHCS: { ph: 'E', le: 'F', tong: 'G', ck: 'N', bt: 'O', kt: 'P', ktd: 'Q', tuyChon: ['T'] }
+  };
+
   function blank(v) { return v === null || v === undefined || String(v).trim() === ''; }
   function toInt(v) {
     if (blank(v)) return null;
@@ -56,9 +69,15 @@ var R = (function () {
       o.ten = str(r.ten, 150); o.stt = toInt(r.stt); o.soHo = toInt(r.soHo); o.soDaiDien = toInt(r.soDaiDien);
       o.mapX = toPct(r.mapX); o.mapY = toPct(r.mapY);  // vị trí trên bản đồ của xã (% chiều rộng, chiều cao ảnh)
     } else if (coll === 'truong') {
-      o.ten = str(r.ten, 200); o.stt = toInt(r.stt); o.goc = r.goc || null; o.ghiChu = str(r.ghiChu, 300);
-      o.rs = {};
-      ['phanHieu', 'diemTruong', 'soLop', 'soHS', 'nguoiLV', 'lopNT', 'lopMG', 'lopTH', 'lopTHCS'].forEach(function (k) { o.rs[k] = toInt((r.rs || {})[k]); });
+      o.ten = str(r.ten, 200); o.stt = toInt(r.stt); o.loai = str(r.loai, 10); o.ghiChu = str(r.ghiChu, 500);
+      o.goc = r.goc || null; o.tam = Array.isArray(r.tam) ? r.tam.slice(0, 30) : []; o.cu = r.cu || null;
+      o.daRS = r.daRS === true; o.kk = {};
+      var sch = KK[o.loai];
+      if (sch) sch.cols.forEach(function (c) {
+        var v = (r.kk || {})[c[0]];
+        if (c[3] === 'int') o.kk[c[0]] = toInt(v);
+        else if (c[3] === 'ck' || c[3] === 'sel') o.kk[c[0]] = blank(v) ? '' : String(v).trim().toUpperCase() === 'C' || String(v).trim().toUpperCase() === 'K' ? String(v).trim().toUpperCase() : String(v).trim();
+      });
     } else if (coll === 'pl1') {
       person(); o.cd = str(r.cd, 5); o.taiCu = str(r.taiCu, 10);
       o.hinhThuc = str(r.hinhThuc, 60); o.soTanThanh = toInt(r.soTanThanh);
@@ -106,18 +125,24 @@ var R = (function () {
       });
     } else if (coll === 'truong') {
       if (blank(r.ten)) errs.push({ f: 'ten', msg: 'Tên trường: bắt buộc nhập' });
-      var L = { phanHieu: 'Số phân hiệu', diemTruong: 'Số điểm trường', soLop: 'Số lớp', soHS: 'Số học sinh', nguoiLV: 'Số người làm việc được giao',
-        lopNT: 'Số lớp nhà trẻ', lopMG: 'Số lớp mẫu giáo', lopTH: 'Số lớp tiểu học', lopTHCS: 'Số lớp THCS' };
-      for (var k in L) nonNeg(errs, k, L[k], r.rs[k]);
-      if (r.rs.soLop === null) errs.push({ f: 'soLop', msg: 'Số lớp: bắt buộc nhập' });
-      if (r.rs.soHS === null) errs.push({ f: 'soHS', msg: 'Số học sinh: bắt buộc nhập' });
-      if (r.rs.soLop === 0 && r.rs.soHS > 0) errs.push({ f: 'soLop', msg: 'Số lớp bằng 0 nhưng có học sinh' });
-      var tach = loaiTach(r.ten);
-      if (tach) {
-        var a = r.rs[tach[0]], b = r.rs[tach[1]];
-        if ((a !== null || b !== null) && r.rs.soLop !== null && (a || 0) + (b || 0) !== r.rs.soLop)
-          errs.push({ f: tach[0], msg: 'Số lớp tách (' + (a || 0) + ' + ' + (b || 0) + ') không khớp tổng số lớp ' + r.rs.soLop });
-      }
+      var sc = KK[r.loai], kr = KR[r.loai];
+      if (!sc) { errs.push({ f: 'loai', msg: 'Loại trường không hợp lệ' }); return errs; }
+      var lab = function (col) { for (var x = 0; x < sc.cols.length; x++) if (sc.cols[x][0] === col) return sc.cols[x][1].replace(/\s*\(.*$/, ''); return col; };
+      var k = r.kk;
+      sc.cols.forEach(function (c) {
+        var col = c[0], v = k[col];
+        if (c[3] === 'int') nonNeg(errs, col, lab(col), v);
+        if (c[3] === 'ck' && v && v !== 'C' && v !== 'K') errs.push({ f: col, msg: lab(col) + ': ghi C (có) hoặc K (không)' });
+        if (c[3] === 'sel' && v && LOAI_HINH.indexOf(v) < 0) errs.push({ f: col, msg: lab(col) + ': chọn trong danh sách' });
+        // xác nhận đã rà soát: các ô phải được nhập (được nhập 0); ô điều kiện xét bên dưới
+        if (r.daRS && c[3] !== 'calc' && (v === null || v === '') && col !== kr.bt && col !== kr.ktd && kr.tuyChon.indexOf(col) < 0)
+          errs.push({ f: col, msg: lab(col) + ': cần nhập trước khi xác nhận đã rà soát (không có thì ghi 0' + (c[3] === 'ck' ? ', hoặc K' : '') + ')' });
+      });
+      if (k[kr.ck] === 'K' && k[kr.bt] > 0) errs.push({ f: kr.bt, msg: lab(kr.bt) + ': trường không tổ chức bán trú, nội trú (K) thì không có học sinh bán trú' });
+      if (r.daRS && k[kr.ck] === 'C' && k[kr.bt] === null) errs.push({ f: kr.bt, msg: lab(kr.bt) + ': cần nhập vì trường có tổ chức bán trú, nội trú' });
+      if (k[kr.kt] > 0 && !(k[kr.ktd] > 0)) errs.push({ f: kr.ktd, msg: lab(kr.ktd) + ': có học sinh khuyết tật thì phải có ít nhất 1 điểm' });
+      if (k[kr.ktd] > 1 + (k[kr.ph] || 0)) errs.push({ f: kr.ktd, msg: lab(kr.ktd) + ': không vượt quá 1 trường chính + số phân hiệu (' + (1 + (k[kr.ph] || 0)) + ')' });
+      if (kr.ghep && k[kr.ghep[1]] > (k[kr.ghep[0]] || 0)) errs.push({ f: kr.ghep[1], msg: 'Số nhóm/lớp ghép không vượt quá số nhóm/lớp ở điểm trường chỉ có 01 nhóm/lớp' });
     } else if (coll === 'pl1' || coll === 'pl2') {
       if (!r.thon) errs.push({ f: 'thon', msg: 'Thiếu thôn, tổ dân phố' });
       if (coll === 'pl1' && !CD1.some(function (c) { return c.ma === r.cd; })) errs.push({ f: 'cd', msg: 'Chức danh không hợp lệ' });
@@ -142,18 +167,12 @@ var R = (function () {
     return errs;
   }
 
-  // Trường mầm non / liên cấp cần tách số lớp: trả về cặp trường dữ liệu
-  function loaiTach(ten) {
-    var t = String(ten || '').toLowerCase();
-    if (/mầm non/.test(t)) return ['lopNT', 'lopMG'];
-    if (/(th|tiểu học)\s*(và|-|&)\s*(thcs|trung học cơ sở)|liên cấp/.test(t)) return ['lopTH', 'lopTHCS'];
-    return null;
-  }
+  function tongDiem(r) { var kr = KR[r.loai], k = r.kk || {}; return kr ? 1 + (k[kr.ph] || 0) + (k[kr.le] || 0) : null; }
   function tyLe(r, thon) {
     var t = thon && thon.soDaiDien;
     return t > 0 && r && r.soTanThanh !== null && r.soTanThanh !== undefined ? r.soTanThanh / t : null;
   }
 
   return { NAM_CHOT: NAM_CHOT, CD1: CD1, CD2: CD2, HINH_THUC: HINH_THUC, TINH_TRANG: TINH_TRANG, GIOI: GIOI, TAI_CU: TAI_CU,
-    COLLS: COLLS, clean: clean, validate: validate, loaiTach: loaiTach, tyLe: tyLe, toInt: toInt, blank: blank };
+    COLLS: COLLS, KK: KK, KR: KR, LOAI_HINH: LOAI_HINH, LOAI_TEN: LOAI_TEN, tongDiem: tongDiem, clean: clean, validate: validate, tyLe: tyLe, toInt: toInt, blank: blank };
 })();
