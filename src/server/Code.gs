@@ -99,6 +99,10 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
 function doGet(e) {
   var p = e.parameter || {};
   if (p.action === 'pdflist' || p.action === 'pdf') return mapsExport_(p);
+  if (p.action === 'dsdv') {   // danh sách đơn vị cho màn hình đăng nhập (tên công khai)
+    var dm = readDb_().dm.xa.map(function (x) { return { ma: x.ma, ten: x.ten }; });
+    return json_({ ok: true, ds: dm });
+  }
   if (p.action === 'load') {
     var who = roleOf_(p.k);
     if (!who) return json_({ ok: false, error: 'Mã truy cập không đúng hoặc đã bị đổi. Liên hệ Sở Nội vụ để nhận link mới.' });
@@ -111,8 +115,10 @@ function doGet(e) {
 function doPost(e) {
   var req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'Dữ liệu gửi lên không đọc được' }); }
+  if (req.action === 'login') return json_(dangNhap_(req));
   var who = roleOf_(req.k);
-  if (!who) return json_({ ok: false, error: 'Mã truy cập không đúng hoặc đã bị đổi.' });
+  if (!who) return json_({ ok: false, error: 'Phiên đăng nhập đã hết hạn hoặc mật khẩu đã được đổi. Vui lòng đăng nhập lại.', relogin: true });
+  if (req.action === 'doiMK') return json_(doiMK_(who, req));
 
   if (req.action === 'save') {
     var lock = LockService.getScriptLock();
@@ -129,15 +135,9 @@ function doPost(e) {
   }
 
   if (who.role !== 'admin') return json_({ ok: false, error: 'Chức năng chỉ dành cho Sở Nội vụ' });
-  if (req.action === 'keys') return json_({ ok: true, keys: keys_() });
-  if (req.action === 'resetKey') {
-    var k = keys_();
-    if (!k[req.xa]) return json_({ ok: false, error: 'Không có xã này' });
-    k[req.xa] = newKey_(); P.setProperty('KEYS', JSON.stringify(k));
-    return json_({ ok: true, keys: k });
-  }
+  if (req.action === 'tk') return json_({ ok: true, coMK: Object.keys(pws_()) });
+  if (req.action === 'capMK') return json_(capMK_(req));
   if (req.action === 'sheet') return json_({ ok: true, url: xuatSheet_() });
-  if (req.action === 'gop') return json_(gop_(req));
   return json_({ ok: false, error: 'Chức năng không hợp lệ' });
 }
 
@@ -180,6 +180,62 @@ function gop_(req) {
     db.rev = (db.rev || 0) + 1; db.updated = new Date().toISOString();
     writeDb_(db);
     return { ok: true, them: n, thay: thay, nguon: s.updated, soXa: db.dm.xa.length };
+  } finally { lock.releaseLock(); }
+}
+
+/* ---------------- mật khẩu đơn vị ----------------
+ * PW = { maXa | 'ADMIN': { s: muối, h: băm } } – chỉ lưu bản băm, không lưu mật khẩu.
+ * Đăng nhập đúng thì trả về mã phiên (KEYS/ADMIN_KEY, máy chủ tự sinh, người dùng không thấy).
+ * Đổi hoặc cấp lại mật khẩu thì sinh mã phiên mới: các máy đang đăng nhập bằng mật khẩu cũ phải đăng nhập lại.
+ */
+function pws_() { return JSON.parse(P.getProperty('PW') || '{}'); }
+function bam_(salt, pw) {
+  var h = salt + '|' + pw;
+  for (var i = 0; i < 300; i++) h = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h + '|' + salt, Utilities.Charset.UTF_8));
+  return h;
+}
+function taoMK_() {
+  var a = 'abcdefghjkmnpqrstuvwxyz23456789', b = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''), out = '';
+  for (var i = 0; out.length < 10; i += 2) out += a.charAt(parseInt(b.substr(i, 2), 16) % a.length);
+  return out;
+}
+function datMK_(dv, mk) {
+  var pw = pws_(), s = newKey_();
+  pw[dv] = { s: s, h: bam_(s, mk) }; P.setProperty('PW', JSON.stringify(pw));
+  var tok = newKey_();
+  if (dv === 'ADMIN') P.setProperty('ADMIN_KEY', tok);
+  else { var k = keys_(); k[dv] = tok; P.setProperty('KEYS', JSON.stringify(k)); }
+  return tok;
+}
+function dangNhap_(req) {
+  var dv = String(req.dv || ''), mk = String(req.mk || '');
+  var cache = CacheService.getScriptCache(), ck = 'sai_' + dv, sai = Number(cache.get(ck) || 0);
+  if (sai >= 8) return { ok: false, error: 'Nhập sai mật khẩu quá nhiều lần. Thử lại sau 15 phút hoặc liên hệ Sở Nội vụ.' };
+  var r = pws_()[dv];
+  if (!r) return { ok: false, error: dv ? 'Đơn vị này chưa được cấp mật khẩu. Liên hệ Sở Nội vụ.' : 'Chọn đơn vị' };
+  if (bam_(r.s, mk) !== r.h) { cache.put(ck, String(sai + 1), 900); return { ok: false, error: 'Mật khẩu không đúng.' }; }
+  cache.remove(ck);
+  var tok = dv === 'ADMIN' ? P.getProperty('ADMIN_KEY') : keys_()[dv];
+  if (!tok) tok = datMK_(dv, mk);
+  return { ok: true, k: tok };
+}
+function doiMK_(who, req) {
+  var dv = who.role === 'admin' ? 'ADMIN' : who.xa, r = pws_()[dv], moi = String(req.moi || '');
+  if (r && bam_(r.s, String(req.cu || '')) !== r.h) return { ok: false, error: 'Mật khẩu hiện tại không đúng.' };
+  if (moi.length < 8) return { ok: false, error: 'Mật khẩu mới phải có ít nhất 8 ký tự.' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { return { ok: true, k: datMK_(dv, moi) }; } finally { lock.releaseLock(); }
+}
+/** Sở cấp (lại) mật khẩu: req.dv = mã một đơn vị, 'ADMIN', hoặc 'chuaCo' (mọi đơn vị chưa có mật khẩu). Mật khẩu chỉ hiện một lần. */
+function capMK_(req) {
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var ds = readDb_().dm.xa.map(function (x) { return x.ma; }).concat(['ADMIN']), pw = pws_(), out = {};
+    var chon = req.dv === 'chuaCo' ? ds.filter(function (d) { return !pw[d]; }) : (ds.indexOf(req.dv) >= 0 ? [req.dv] : []);
+    if (!chon.length) return { ok: false, error: req.dv === 'chuaCo' ? 'Mọi đơn vị đã có mật khẩu' : 'Không có đơn vị này' };
+    var tokAdmin = null;
+    chon.forEach(function (d) { var mk = taoMK_(); var t = datMK_(d, mk); out[d] = mk; if (d === 'ADMIN') tokAdmin = t; });
+    return { ok: true, mk: out, k: tokAdmin };
   } finally { lock.releaseLock(); }
 }
 

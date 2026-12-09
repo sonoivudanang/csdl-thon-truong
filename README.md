@@ -34,7 +34,7 @@ Danh mục nạp sẵn: 1.311 thôn, tổ dân phố (theo kết quả sắp x�
 
 ## Phân quyền
 
-- Mỗi xã, phường có một link riêng `…?k=<mã>`; máy chủ chỉ trả và chỉ cho ghi dữ liệu của xã đó.
+- Mỗi xã, phường (và Sở Nội vụ) đăng nhập bằng tên đơn vị + mật khẩu. Máy chủ chỉ lưu bản băm của mật khẩu (Script Properties `PW`), đăng nhập đúng thì cấp mã phiên ẩn; sai quá 8 lần thì khóa 15 phút. Sở cấp, cấp lại mật khẩu ở mục “Tài khoản & Google Sheet”; đơn vị tự đổi mật khẩu bằng nút “Đổi mật khẩu”. Link có mã `?k=` không còn dùng.
 - Tài khoản Sở Nội vụ xem, sửa toàn bộ, lấy link các xã, đổi mã, xuất Excel và Google Sheet tổng hợp.
 - Mã lưu trong Script Properties của dự án Apps Script, không nằm trong mã nguồn.
 

@@ -167,6 +167,7 @@ a.xcard .bd .ln{display:flex;justify-content:space-between;margin-top:6px}
   <div class="ht"><div class="org">Sở Nội vụ thành phố Đà Nẵng</div>
   <h1 id="ttl">CSDL thôn, tổ dân phố và trường học<small>93 xã, phường</small></h1></div>
   <span id="sync"></span>
+  <button class="btn s" id="pwBtn" style="display:none">Đổi mật khẩu</button>
   <button class="btn s" id="outBtn" style="display:none">Thoát</button>
 </header>
 <nav id="nav" style="display:none"></nav>
@@ -281,7 +282,8 @@ async function save(ops, okMsg){
 /* ---------------- đăng nhập ---------------- */
 async function start(){
   const q = new URLSearchParams(location.search);
-  KEY = (window.__Q__ && window.__Q__.k) || q.get("k") || LS.getItem(LS_KEY) || "";
+  // đăng nhập bằng mật khẩu; đường link có mã (?k=) không còn dùng, chỉ xóa khỏi thanh địa chỉ
+  KEY = DEMO ? ((window.__Q__ && window.__Q__.k) || q.get("k") || LS.getItem(LS_KEY) || "") : (LS.getItem(LS_KEY) || "");
   if (q.get("k")){ q.delete("k"); history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash); }
   if (!API && !DEMO){ $("#main").innerHTML = `<div class="card login"><h2>Chưa cấu hình máy chủ</h2><p>Điền địa chỉ Web app của Google Apps Script vào file <b>config.js</b> trên GitHub.</p></div>`; return; }
   if (!KEY) return vLogin();
@@ -290,28 +292,76 @@ async function start(){
     if (!j.ok){ LS.removeItem(LS_KEY); return vLogin(j.error); }
     LS.setItem(LS_KEY, KEY);
     setState(j.state);
-    $("#outBtn").style.display = "";
+    $("#outBtn").style.display = ""; if (!DEMO) $("#pwBtn").style.display = "";
     render();
   } catch (e){ vLogin("Không kết nối được máy chủ: " + e.message); }
 }
 function vLogin(err){
   $("#nav").style.display = "none";
   $("#main").innerHTML = DEMO ? `<div class="card login" style="max-width:720px"><h2>Chọn vai trò để dùng thử</h2>
-    <p>Bản thật: mỗi xã, phường mở bằng đường link riêng và chỉ thấy dữ liệu của mình; Sở Nội vụ xem toàn bộ 93 xã, phường.</p>
+    <p>Bản thật: mỗi xã, phường đăng nhập bằng mật khẩu riêng và chỉ thấy dữ liệu của mình; Sở Nội vụ xem toàn bộ 93 xã, phường.</p>
     <div class="bar"><button class="btn p" data-k="demo-so">Sở Nội vụ (xem 93 xã, phường)</button></div>
     <p class="mut">Hoặc vào với vai trò một xã, phường:</p>
     <div class="bar">${window.__DEMO_SEED__.xa.map(x => `<button class="btn" data-k="demo-${x.ma}">${esc(x.ten)}</button>`).join("")}</div></div>`
   : `<div class="card login"><h2>Đăng nhập</h2>
-    <p class="mut">Mở bằng đường link Sở Nội vụ gửi cho xã, phường; hoặc nhập mã truy cập.</p>
+    <p class="mut">Chọn đơn vị và nhập mật khẩu Sở Nội vụ đã cấp.</p>
     ${err ? `<div class="errbox">${esc(err)}</div>` : ""}
-    <input id="kIn" placeholder="Mã truy cập" autocomplete="off"><div style="height:10px"></div>
-    <button class="btn p" id="kBtn">Vào hệ thống</button></div>`;
+    <label class="mut">Đơn vị</label>
+    <select id="dvIn"><option value="">Đang tải danh sách…</option></select><div style="height:10px"></div>
+    <label class="mut">Mật khẩu</label>
+    <div style="display:flex;gap:8px"><input id="mkIn" type="password" autocomplete="current-password" style="flex:1"><button class="btn s" id="mkEye" type="button">Hiện</button></div>
+    <div style="height:12px"></div>
+    <button class="btn p" id="kBtn">Đăng nhập</button>
+    <p class="mut" style="margin-top:12px;font-size:13px">Quên mật khẩu: liên hệ Sở Nội vụ để được cấp lại.</p></div>`;
   const go = k => { LS.setItem(LS_KEY, k); location.hash = ""; start(); };
-  if ($("#kBtn")){ $("#kBtn").onclick = () => go($("#kIn").value.trim());
-    $("#kIn").onkeydown = e => { if (e.key === "Enter") go($("#kIn").value.trim()); }; }
   document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => go(b.dataset.k));
+  if (DEMO || !$("#kBtn")) return;
+  const last = LS.getItem("csdl_thon_dv") || "";
+  fetch(API + "?action=dsdv").then(r => r.json()).then(j => {
+    if (!j.ok) throw new Error(j.error);
+    $("#dvIn").innerHTML = `<option value="">— Chọn xã, phường —</option><option value="ADMIN">Sở Nội vụ</option>` + j.ds.map(x => `<option value="${x.ma}">${esc(x.ten)}</option>`).join("");
+    $("#dvIn").value = last;
+  }).catch(e => { $("#dvIn").innerHTML = `<option value="">Không tải được danh sách (${esc(e.message)})</option>`; });
+  $("#mkEye").onclick = () => { const i = $("#mkIn"); i.type = i.type === "password" ? "text" : "password"; $("#mkEye").textContent = i.type === "password" ? "Hiện" : "Ẩn"; };
+  const login = async () => {
+    const dv = $("#dvIn").value, mk = $("#mkIn").value;
+    if (!dv) return toast("Chọn đơn vị", 1);
+    if (!mk) return toast("Nhập mật khẩu", 1);
+    $("#kBtn").disabled = true; $("#kBtn").textContent = "Đang kiểm tra…";
+    try {
+      const j = await (await fetch(API, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({action: "login", dv, mk})})).json();
+      if (!j.ok){ toast(j.error, 1); $("#mkIn").select(); }
+      else { LS.setItem("csdl_thon_dv", dv); return go(j.k); }
+    } catch (e){ toast("Không kết nối được máy chủ: " + e.message, 1); }
+    $("#kBtn").disabled = false; $("#kBtn").textContent = "Đăng nhập";
+  };
+  $("#kBtn").onclick = login;
+  $("#mkIn").onkeydown = e => { if (e.key === "Enter") login(); };
 }
-$("#outBtn").onclick = async () => { if (DIRTY && !(await ask("Có thay đổi chưa lưu. Vẫn thoát?"))) return; LS.removeItem(LS_KEY); KEY = ""; S = null; DIRTY = false; location.hash = ""; $("#outBtn").style.display = "none"; vLogin(); };
+// đổi mật khẩu của đơn vị đang đăng nhập
+$("#pwBtn").onclick = () => {
+  const d = document.createElement("div"); d.className = "modal";
+  d.innerHTML = `<div class="mbox"><h3 style="margin-top:0">Đổi mật khẩu</h3>
+    <label class="mut">Mật khẩu hiện tại</label><input id="pw0" type="password" autocomplete="current-password"><div style="height:8px"></div>
+    <label class="mut">Mật khẩu mới (ít nhất 8 ký tự)</label><input id="pw1" type="password" autocomplete="new-password"><div style="height:8px"></div>
+    <label class="mut">Nhập lại mật khẩu mới</label><input id="pw2" type="password" autocomplete="new-password">
+    <p class="mut" style="font-size:13px">Sau khi đổi, các máy khác đang đăng nhập đơn vị này sẽ phải đăng nhập lại bằng mật khẩu mới.</p>
+    <div class="bar" style="justify-content:flex-end;margin:0"><button class="btn" data-a="0">Hủy</button><button class="btn p" data-a="1">Đổi mật khẩu</button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelector('[data-a="0"]').onclick = () => d.remove();
+  d.querySelector('[data-a="1"]').onclick = async () => {
+    const cu = d.querySelector("#pw0").value, moi = d.querySelector("#pw1").value;
+    if (moi.length < 8) return toast("Mật khẩu mới phải có ít nhất 8 ký tự", 1);
+    if (moi !== d.querySelector("#pw2").value) return toast("Hai lần nhập mật khẩu mới không khớp", 1);
+    try {
+      const j = await apiPost({action: "doiMK", cu, moi});
+      if (!j.ok) return toast(j.error, 1);
+      KEY = j.k; LS.setItem(LS_KEY, KEY); d.remove(); toast("Đã đổi mật khẩu");
+    } catch (e){ toast(e.message, 1); }
+  };
+  d.querySelector("#pw0").focus();
+};
+$("#outBtn").onclick = async () => { if (DIRTY && !(await ask("Có thay đổi chưa lưu. Vẫn thoát?"))) return; LS.removeItem(LS_KEY); KEY = ""; S = null; DIRTY = false; location.hash = ""; $("#outBtn").style.display = "none"; $("#pwBtn").style.display = "none"; vLogin(); };
 
 /* ---------------- tình trạng thôn, xã ---------------- */
 function thonStatus(t){
@@ -363,7 +413,7 @@ function render(){
   $("#ttl").innerHTML = `CSDL thôn, tổ dân phố và trường học<small>${r.xa ? esc(xaTen) : "93 xã, phường"} · ${S.role === "admin" ? "tài khoản Sở Nội vụ" : "tài khoản xã, phường"}</small>`;
   let tabs;
   if (r.xa) tabs = [[`xa/${r.xa}/thon`, "Bầu thôn, TDP"], [`xa/${r.xa}/truong`, "Trường học"], [`xa/${r.xa}/xuat`, "Hoàn thành & xuất phụ lục"]];
-  else tabs = [["tiendo", "Tiến độ"], ["tonghop", "Tổng hợp bầu thôn"], ["truong", "Trường học"], ["links", "Link các xã & Google Sheet"]];
+  else tabs = [["tiendo", "Tiến độ"], ["tonghop", "Tổng hợp bầu thôn"], ["truong", "Trường học"], ["links", "Tài khoản & Google Sheet"]];
   const cur = r.xa ? `xa/${r.xa}/${r.tab === "thonedit" ? "thon" : r.tab}` : r.admin;
   nav.style.display = "";
   nav.innerHTML = (S.role === "admin" && r.xa ? `<a href="#tiendo">← Sở Nội vụ</a>` : "") + tabs.map(([h, l]) => `<a href="#${h}" class="${h === cur ? "on" : ""}">${l}</a>`).join("");
@@ -883,25 +933,53 @@ function vTruongTH(){
 function copyText(t, ok){ try { navigator.clipboard.writeText(t).then(() => toast(ok), () => say("Không chép tự động được. Bôi đen đường link để chép.")); } catch (e){ say("Không chép tự động được. Bôi đen đường link để chép."); } }
 function appBase(){ return window.__APP_URL__ || (location.origin + location.pathname); }
 async function vLinks(){
-  $("#main").innerHTML = `<div class="card"><h2>Link nhập liệu của từng xã, phường</h2><p class="mut">Mỗi xã một link riêng, chỉ xem và sửa được dữ liệu của xã mình. Gửi link qua kênh nội bộ; nếu lộ link thì bấm “Đổi mã” và gửi link mới.</p><div id="kl">Đang tải…</div></div>
+  $("#main").innerHTML = `<div class="card"><h2>Tài khoản đăng nhập của các đơn vị</h2>
+  <p class="mut">Mỗi xã, phường đăng nhập bằng tên đơn vị và mật khẩu, chỉ xem và sửa được dữ liệu của mình. Hệ thống chỉ lưu bản mã hóa của mật khẩu nên <b>mật khẩu chỉ hiện một lần khi cấp</b>: tải file hoặc chép lại ngay để gửi cho đơn vị. Đơn vị quên mật khẩu thì bấm “Cấp lại”. Đơn vị tự đổi mật khẩu bằng nút “Đổi mật khẩu” trên đầu trang.</p>
+  <div id="mkOut"></div><div id="kl">Đang tải…</div></div>
   <div class="card"><h2>Google Sheet tổng hợp</h2><p class="mut">Ghi toàn bộ dữ liệu ra một Google Sheet trong thư mục dữ liệu của Sở (để lọc, in, chia sẻ nội bộ). Mỗi lần bấm sẽ cập nhật lại.</p>
   <button class="btn p" id="sheetBtn">Cập nhật Google Sheet</button> <span id="sheetOut"></span></div>`;
   $("#sheetBtn").onclick = async () => { $("#sheetBtn").disabled = true; $("#sheetOut").textContent = "Đang ghi…";
     try { const j = await apiPost({action: "sheet"}); $("#sheetOut").innerHTML = j.ok ? `<a href="${esc(j.url)}" target="_blank">Mở Google Sheet</a>` : esc(j.error); } catch (e){ $("#sheetOut").textContent = e.message; }
     $("#sheetBtn").disabled = false; };
-  const show = keys => {
-    $("#kl").innerHTML = `<div class="tw"><table><thead><tr><th>Xã, phường</th><th>Link</th><th></th></tr></thead><tbody>
-    ${S.dm.xa.map(x => { const url = appBase() + "?k=" + encodeURIComponent(keys[x.ma] || ""); return `<tr><td>${esc(x.ten)}</td><td style="word-break:break-all"><a href="${esc(url)}" target="_blank">${esc(url)}</a></td>
-      <td style="white-space:nowrap"><button class="btn s" data-cp="${esc(url)}">Chép</button> <button class="btn s d" data-rs="${x.ma}">Đổi mã</button></td></tr>`; }).join("")}</tbody></table></div>
-    <div class="bar" style="margin-top:10px"><button class="btn" id="cpAll">Chép tất cả (gửi Zalo, email)</button></div>`;
-    document.querySelectorAll("[data-cp]").forEach(b => b.onclick = () => copyText(b.dataset.cp, "Đã chép link"));
-    $("#cpAll").onclick = () => copyText(S.dm.xa.map(x => x.ten + ": " + appBase() + "?k=" + keys[x.ma]).join("\n"), "Đã chép 93 link");
-    document.querySelectorAll("[data-rs]").forEach(b => b.onclick = async () => {
-      if (!(await ask("Đổi mã của " + IX.xa[b.dataset.rs].ten + "? Link cũ sẽ không dùng được nữa.", "Đổi mã"))) return;
-      const j = await apiPost({action: "resetKey", xa: b.dataset.rs}); if (j.ok) show(j.keys); else toast(j.error, 1);
-    });
+  const ten = d => d === "ADMIN" ? "Sở Nội vụ" : IX.xa[d].ten;
+  const ds = ["ADMIN"].concat(S.dm.xa.map(x => x.ma));
+  const showMK = mk => {
+    const rows = ds.filter(d => mk[d]).map(d => [ten(d), mk[d]]);
+    $("#mkOut").innerHTML = `<div class="errbox" style="background:#FFFBEB;border-color:#FCD34D;color:#78350F"><b>Mật khẩu vừa cấp (chỉ hiện lần này):</b>
+      <div class="tw" style="margin-top:8px"><table><thead><tr><th>Đơn vị</th><th>Mật khẩu</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r[0])}</td><td style="font-family:monospace;font-size:15px">${esc(r[1])}</td></tr>`).join("")}</tbody></table></div>
+      <div class="bar" style="margin:10px 0 0"><button class="btn p" id="mkX">Tải file Excel</button><button class="btn" id="mkC">Chép</button></div></div>`;
+    $("#mkC").onclick = () => copyText(rows.map(r => r[0] + ": " + r[1]).join("\n"), "Đã chép");
+    $("#mkX").onclick = async () => {
+      try { await loadExcelJS(); } catch (e){ return toast(e.message, 1); }
+      const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet("Mat khau");
+      ws.columns = [{header: "STT", width: 6}, {header: "Đơn vị", width: 30}, {header: "Mật khẩu", width: 16}, {header: "Địa chỉ đăng nhập", width: 50}];
+      rows.forEach((r, i) => ws.addRow([i + 1, r[0], r[1], appBase()]));
+      ws.getRow(1).font = {bold: true};
+      saveBlob(new Blob([await wb.xlsx.writeBuffer()], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), "Mat khau dang nhap.xlsx");
+    };
   };
-  try { const j = await apiPost({action: "keys"}); if (j.ok) show(j.keys); else $("#kl").textContent = j.error; } catch (e){ $("#kl").textContent = e.message; }
+  const cap = async (dv, msg) => {
+    if (!(await ask(msg, "Cấp mật khẩu"))) return;
+    try {
+      const j = await apiPost({action: "capMK", dv});
+      if (!j.ok) return toast(j.error, 1);
+      if (j.k){ KEY = j.k; LS.setItem(LS_KEY, KEY); }
+      showMK(j.mk); load();
+    } catch (e){ toast(e.message, 1); }
+  };
+  const load = async () => {
+    try {
+      const j = await apiPost({action: "tk"}); if (!j.ok) return $("#kl").textContent = j.error;
+      const co = new Set(j.coMK), chua = ds.filter(d => !co.has(d)).length;
+      $("#kl").innerHTML = `${chua ? `<div class="bar"><button class="btn p" id="capAll">Cấp mật khẩu cho ${chua} đơn vị chưa có</button></div>` : ""}
+      <div class="tw"><table><thead><tr><th>Đơn vị</th><th>Mật khẩu</th><th></th></tr></thead><tbody>
+      ${ds.map(d => `<tr><td>${esc(ten(d))}</td><td>${co.has(d) ? "Đã cấp" : `<span style="color:#B91C1C">Chưa cấp</span>`}</td>
+        <td><button class="btn s d" data-cap="${d}">${co.has(d) ? "Cấp lại" : "Cấp"}</button></td></tr>`).join("")}</tbody></table></div>`;
+      if ($("#capAll")) $("#capAll").onclick = () => cap("chuaCo", "Cấp mật khẩu cho " + chua + " đơn vị chưa có? Mật khẩu chỉ hiện một lần.");
+      document.querySelectorAll("[data-cap]").forEach(b => b.onclick = () => cap(b.dataset.cap, "Cấp " + (co.has(b.dataset.cap) ? "lại " : "") + "mật khẩu cho " + ten(b.dataset.cap) + "? " + (co.has(b.dataset.cap) ? "Mật khẩu cũ sẽ không dùng được nữa." : "")));
+    } catch (e){ $("#kl").textContent = e.message; }
+  };
+  load();
 }
 
 /* ---------------- Xuất file rà soát trường học theo đúng file mẫu TT 100 ---------------- */
