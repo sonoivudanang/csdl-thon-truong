@@ -176,6 +176,14 @@ a.xcard .bd .ln{display:flex;justify-content:space-between;margin-top:6px}
 .mapctl button{width:38px;height:38px;border-radius:10px;border:0;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:20px;font-weight:700;color:var(--navy);cursor:pointer}
 .legend{position:absolute;left:12px;bottom:12px;background:rgba(255,255,255,.95);border-radius:12px;padding:8px 12px;font-size:12.5px;box-shadow:0 2px 10px rgba(0,0,0,.15);z-index:10;display:flex;gap:10px;flex-wrap:wrap;max-width:calc(100% - 80px)}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.mapedit{position:absolute;left:12px;top:12px;z-index:10;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 80px)}
+.mapedit .btn{box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.mapedit .cnt{background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;color:var(--navy);box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.map.edit .pin{cursor:move;outline:2px dashed rgba(255,255,255,.95);outline-offset:2px}
+.map.edit{box-shadow:0 0 0 3px var(--gold),var(--shadow)}
+.pin.moved{box-shadow:0 0 0 4px rgba(255,183,3,.9),0 2px 8px rgba(0,0,0,.4)}
+.pin.dragging{z-index:20;filter:brightness(1.15)}
+.map.edit .mapmsg{top:auto;bottom:60px}
 .mapmsg{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 14px;border-radius:999px;font-size:13.5px;font-weight:600;z-index:11;box-shadow:0 4px 14px rgba(0,0,0,.3);display:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
 .panel{background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;position:sticky;top:70px;max-height:calc(100vh - 90px);display:flex;flex-direction:column}
 .panel .ph{padding:14px 16px;background:linear-gradient(135deg,var(--navy),#1E3A8A);color:#fff}
@@ -786,11 +794,13 @@ function render(){
 }
 
 /* ---------------- XÃ: bản đồ và danh sách thôn ---------------- */
-let QTHON = "", VIEW = "map", SELTHON = {}, PLACING = null;
+let QTHON = "", VIEW = "map", SELTHON = {}, PLACING = null, EDITPIN = false, PEND = {};
 const MAPS = window.__MAPS__ || (window.__APP_URL__ ? window.__APP_URL__.replace(/[^/]*$/, "") + "maps/" : "maps/");
 const shortName = t => t.replace(/^(Tổ dân phố|Thôn)\s+/i, "");
 const age = n => n ? R.NAM_CHOT - n : null;
 function vThonList(xa){
+  if (!DIRTY) PEND = {};
+  if (vThonList.xa !== xa){ vThonList.xa = xa; EDITPIN = false; PEND = {}; }
   const st = xaStats(xa), thons = IX.thonXa[xa] || [];
   const unplaced = thons.filter(t => t.mapX === null || t.mapX === undefined);
   $("#main").innerHTML = `
@@ -807,11 +817,11 @@ function vThonList(xa){
     <div class="map" id="map"><div class="mapin" id="mapin"><img id="mapimg" alt="Bản đồ ${esc(IX.xa[xa].ten)}"></div>
       <div class="mapctl"><button data-z="1.4" title="Phóng to">+</button><button data-z="0.7" title="Thu nhỏ">−</button><button data-z="0" title="Vừa khung">⤢</button></div>
       <div class="legend"><span><i style="background:var(--st-full)"></i>Đủ 3 chức danh</span><span><i style="background:var(--st-part)"></i>Còn thiếu</span><span><i style="background:var(--st-pl3)"></i>Chưa bầu, lâm thời</span><span><i style="background:var(--st-none)"></i>Chưa nhập</span></div>
-      <div class="mapmsg" id="mapmsg"></div></div>
+      <div class="mapedit" id="mapedit"></div><div class="mapmsg" id="mapmsg"></div></div>
     <div class="panel" id="panel"></div></div>` : `<div class="card"><h2>Danh sách thôn, tổ dân phố</h2>
     <div class="bar"><input id="q" placeholder="Tìm thôn, tổ dân phố…" value="${esc(QTHON)}" style="max-width:320px"></div>
     <div class="list" id="tl"></div></div>`}`;
-  document.querySelectorAll("[data-v]").forEach(a => a.onclick = () => { VIEW = a.dataset.v; PLACING = null; vThonList(xa); });
+  document.querySelectorAll("[data-v]").forEach(a => a.onclick = async () => { if (Object.keys(PEND).length && !(await ask("Có vị trí ghim đã dời nhưng chưa lưu. Bỏ các thay đổi này?", "Bỏ thay đổi"))) return; VIEW = a.dataset.v; PLACING = null; EDITPIN = false; PEND = {}; DIRTY = false; vThonList(xa); });
   if (VIEW === "list"){
     const draw = () => {
       const q = QTHON.toLowerCase();
@@ -852,8 +862,9 @@ function initMap(xa, thons, unplaced){
     thons.forEach(t => {
       if (t.mapX == null) return;
       const s = thonStatus(t), p = document.createElement("div");
-      p.className = `pin ${s.cls || ""} ${SELTHON[xa] === t.id ? "sel" : ""}`;
-      p.style.left = t.mapX + "%"; p.style.top = t.mapY + "%";
+      const pd = PEND[t.id];
+      p.className = `pin ${s.cls || ""} ${SELTHON[xa] === t.id ? "sel" : ""} ${pd ? "moved" : ""}`;
+      p.style.left = (pd ? pd.x : t.mapX) + "%"; p.style.top = (pd ? pd.y : t.mapY) + "%";
       p.textContent = shortName(t.ten); p.dataset.id = t.id; p.title = t.ten;
       inn.appendChild(p);
     });
@@ -864,18 +875,54 @@ function initMap(xa, thons, unplaced){
   function startPlace(t){ PLACING = t.id; map.classList.add("place"); map.scrollIntoView({block: "center"}); msg("Bấm vào vị trí của " + t.ten + " trên bản đồ (Esc để hủy)"); }
   const stopPlace = () => { PLACING = null; map.classList.remove("place"); msg(""); };
   document.onkeydown = e => { if (e.key === "Escape" && PLACING) stopPlace(); };
+  // chế độ sửa vị trí: kéo trực tiếp các ghim rồi lưu một lần
+  const editBar = () => {
+    const n = Object.keys(PEND).length, el = $("#mapedit"); if (!el) return;
+    map.classList.toggle("edit", EDITPIN);
+    el.innerHTML = !EDITPIN ? `<button class="btn s" id="peOn" title="Kéo các ghim tới đúng vị trí trên bản đồ">✥ Sửa vị trí ghim</button>`
+      : `<span class="cnt">${n ? "Đã dời " + n + " ghim" : "Kéo ghim tới đúng chỗ"}</span>${n ? `<button class="btn s p" id="peSave">Lưu vị trí</button>` : ""}<button class="btn s" id="peOff">${n ? "Hủy" : "Xong"}</button>`;
+    DIRTY = n > 0;
+    if ($("#peOn")) $("#peOn").onclick = () => { EDITPIN = true; editBar(); msg("Chế độ sửa vị trí: kéo ghim tới đúng chỗ, rồi bấm “Lưu vị trí”"); setTimeout(() => msg(""), 4000); };
+    if ($("#peOff")) $("#peOff").onclick = async () => {
+      if (n && !(await ask("Bỏ " + n + " vị trí vừa dời (chưa lưu)?", "Bỏ thay đổi"))) return;
+      EDITPIN = false; PEND = {}; DIRTY = false; msg(""); drawPins(); editBar(); };
+    if ($("#peSave")) $("#peSave").onclick = async () => {
+      const ops = Object.keys(PEND).map(id => ({coll: "thon", type: "put", rec: Object.assign({}, IX.thon[id], {mapX: Math.round(PEND[id].x * 100) / 100, mapY: Math.round(PEND[id].y * 100) / 100})}));
+      $("#peSave").disabled = true;
+      const j = await save(ops, "Đã lưu vị trí " + ops.length + " thôn, TDP");
+      if (j.ok){ PEND = {}; EDITPIN = false; DIRTY = false; vThonList(xa); }
+      else { $("#peSave").disabled = false; toast(j.error || (j.errors || []).map(e => e.errs.map(x => x.msg).join("; ")).join("; "), 1); }
+    };
+  };
+  let dragPin = null;
 
   // kéo, phóng to, chạm hai ngón
   const pts = new Map(); let moved = false, start = null, pinch = null;
-  map.onpointerdown = e => { if (e.target.closest(".mapctl,.legend")) return; map.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); moved = false; start = {x: e.clientX, y: e.clientY, tx, ty};
+  map.onpointerdown = e => { if (e.target.closest(".mapctl,.legend,.mapedit")) return;
+    const pe = EDITPIN && e.target.closest(".pin");
+    if (pe && pts.size === 0){ map.setPointerCapture(e.pointerId); dragPin = {el: pe, id: pe.dataset.id, pid: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false}; pe.classList.add("dragging"); return; }
+    map.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); moved = false; start = {x: e.clientX, y: e.clientY, tx, ty};
     if (pts.size === 2){ const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), z}; } };
   map.onpointermove = e => {
+    if (dragPin && e.pointerId === dragPin.pid){
+      if (Math.abs(e.clientX - dragPin.sx) + Math.abs(e.clientY - dragPin.sy) > 3) dragPin.moved = true;
+      if (!dragPin.moved) return;
+      const r = map.getBoundingClientRect();
+      const x = Math.min(100, Math.max(0, (e.clientX - r.left - tx) / z / iw * 100)), y = Math.min(100, Math.max(0, (e.clientY - r.top - ty) / z / ih * 100));
+      dragPin.el.style.left = x + "%"; dragPin.el.style.top = y + "%"; dragPin.x = x; dragPin.y = y; return;
+    }
     if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
     const r = map.getBoundingClientRect();
     if (pts.size === 2 && pinch){ const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); zoomAt(pinch.z * d / pinch.d / z, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); moved = true; return; }
     if (pts.size === 1 && start){ const dx = e.clientX - start.x, dy = e.clientY - start.y; if (Math.abs(dx) + Math.abs(dy) > 5){ moved = true; map.classList.add("drag"); } if (moved){ tx = start.tx + dx; ty = start.ty + dy; clampPan(); apply(); } }
   };
   map.onpointerup = map.onpointercancel = async e => {
+    if (dragPin && e.pointerId === dragPin.pid){
+      const d = dragPin; dragPin = null; d.el.classList.remove("dragging");
+      if (d.moved && e.type !== "pointercancel"){ PEND[d.id] = {x: d.x, y: d.y}; d.el.classList.add("moved"); editBar(); }
+      else if (!d.moved) select(d.id);
+      return;
+    }
     pts.delete(e.pointerId); if (pts.size < 2) pinch = null; map.classList.remove("drag");
     if (moved || e.type === "pointercancel") return;
     const r = map.getBoundingClientRect(), x = (e.clientX - r.left - tx) / z / iw * 100, y = (e.clientY - r.top - ty) / z / ih * 100;
@@ -897,6 +944,7 @@ function initMap(xa, thons, unplaced){
   img.onerror = () => { map.innerHTML = `<div style="padding:40px;text-align:center" class="mut">Không tải được bản đồ (${esc(MAPS + xa + ".jpg")}).<br>Bản đồ chỉ hiện khi mở bằng đường link trang chính (GitHub Pages). Bấm “☰ Danh sách” để nhập liệu.</div>`; };
   img.src = MAPS + xa + ".jpg";
   panel(xa, thons, unplaced, {focus, startPlace});
+  editBar();
 }
 
 function personCard(cd, p, t){
@@ -914,7 +962,7 @@ function panel(xa, thons, unplaced, api){
   const t = IX.thon[SELTHON[xa]];
   if (!t || t.xa !== xa){
     el.innerHTML = `<div class="ph"><h3>${esc(IX.xa[xa].ten)}</h3><div class="mut">${thons.length} thôn, tổ dân phố</div></div>
-    <div class="pb"><p>Bấm vào tên thôn, tổ dân phố trên bản đồ để xem thông tin. Kéo để di chuyển, cuộn chuột hoặc chụm hai ngón để phóng to; khi thu nhỏ, tên thôn hiện thành chấm màu.</p>
+    <div class="pb"><p>Bấm vào tên thôn, tổ dân phố trên bản đồ để xem thông tin. Kéo để di chuyển, cuộn chuột hoặc chụm hai ngón để phóng to; khi thu nhỏ, tên thôn hiện thành chấm màu. Ghim đặt chưa đúng chỗ: bấm “✥ Sửa vị trí ghim” ở góc bản đồ, kéo ghim tới đúng chỗ rồi bấm “Lưu vị trí”.</p>
     <input id="qm" placeholder="Tìm và chọn thôn, TDP…" list="dl-thon"><datalist id="dl-thon">${thons.map(x => `<option value="${esc(x.ten)}">`).join("")}</datalist>
     ${unplaced.length ? `<div class="sec">Chưa có vị trí trên bản đồ (${unplaced.length})</div><p class="mut">Chọn “Gắn” rồi bấm vào đúng chỗ trên bản đồ.</p>
       ${unplaced.map(x => `<div class="pl2row"><span>${esc(x.ten)}</span><span><button class="btn s" data-sel="${esc(x.id)}">Xem</button> <button class="btn s g" data-place="${esc(x.id)}">Gắn</button></span></div>`).join("")}` : ""}</div>`;
